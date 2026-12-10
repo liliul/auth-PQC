@@ -5,6 +5,8 @@ export type UserCredential = {
   email: string;
   passwordHash: string;
   isActive: boolean;
+  mfaEnabled: boolean;
+  lockedUntil: Date | null;
 };
 
 export type CreatedUser = {
@@ -19,6 +21,8 @@ type UserCredentialRow = {
   email: string;
   password_hash: string;
   is_active: boolean;
+  mfa_enabled: boolean;
+  locked_until: Date | null;
 };
 
 type CreatedUserRow = {
@@ -33,7 +37,7 @@ export class UsersRepository {
 
   async findCredentialByEmail(email: string): Promise<UserCredential | null> {
     const [user] = await this.database<UserCredentialRow[]>`
-      SELECT id, email, password_hash, is_active
+      SELECT id, email, password_hash, is_active, mfa_enabled, locked_until
       FROM users
       WHERE lower(email) = ${email}
       LIMIT 1
@@ -48,6 +52,8 @@ export class UsersRepository {
       email: user.email,
       passwordHash: user.password_hash,
       isActive: user.is_active,
+      mfaEnabled: user.mfa_enabled,
+      lockedUntil: user.locked_until,
     };
   }
 
