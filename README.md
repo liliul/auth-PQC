@@ -13,9 +13,10 @@ Etapas implementadas:
 - Conexao PostgreSQL com pool
 - Schema inicial e migrations versionadas
 - Funcoes e permissoes administrativas predefinidas
+- Servico para verificar permissao RBAC no backend
 - Endpoint de prontidao da API e do banco
 
-Autenticacao/MFA, fluxos de tokens, verificacao de RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. As funcoes e permissoes semeadas ainda nao protegem endpoints.
+Autenticacao/MFA, fluxos de tokens, integracao do RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. O servico de permissao ainda nao protege endpoints enquanto nao houver identidade autenticada.
 
 ## Executar
 
