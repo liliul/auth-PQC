@@ -1,0 +1,75 @@
+import type { Sql } from "postgres";
+
+export type UserCredential = {
+  id: string;
+  email: string;
+  passwordHash: string;
+  isActive: boolean;
+};
+
+export type CreatedUser = {
+  id: string;
+  email: string;
+  isActive: boolean;
+  createdAt: Date;
+};
+
+type UserCredentialRow = {
+  id: string;
+  email: string;
+  password_hash: string;
+  is_active: boolean;
+};
+
+type CreatedUserRow = {
+  id: string;
+  email: string;
+  is_active: boolean;
+  created_at: Date;
+};
+
+export class UsersRepository {
+  constructor(private readonly database: Sql) {}
+
+  async findCredentialByEmail(email: string): Promise<UserCredential | null> {
+    const [user] = await this.database<UserCredentialRow[]>`
+      SELECT id, email, password_hash, is_active
+      FROM users
+      WHERE lower(email) = ${email}
+      LIMIT 1
+    `;
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      passwordHash: user.password_hash,
+      isActive: user.is_active,
+    };
+  }
+
+  async create(
+    email: string,
+    passwordHash: string,
+  ): Promise<CreatedUser> {
+    const [user] = await this.database<CreatedUserRow[]>`
+      INSERT INTO users (email, password_hash)
+      VALUES (${email}, ${passwordHash})
+      RETURNING id, email, is_active, created_at
+    `;
+
+    if (!user) {
+      throw new Error("User insert did not return a row");
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      isActive: user.is_active,
+      createdAt: user.created_at,
+    };
+  }
+}

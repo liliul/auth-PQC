@@ -15,9 +15,10 @@ Etapas implementadas:
 - Funcoes e permissoes administrativas predefinidas
 - Servico para verificar permissao RBAC no backend
 - Servico de hash e verificacao de senhas com Argon2id
+- Persistencia e criacao interna de usuarios
 - Endpoint de prontidao da API e do banco
 
-Login/MFA, fluxos de tokens, integracao do RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. O servico de permissao ainda nao protege endpoints enquanto nao houver identidade autenticada.
+Login/MFA, fluxos de tokens, integracao do RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. A criacao de usuarios ainda nao esta exposta por endpoint; isso aguarda autenticacao e autorizacao para evitar cadastro publico ou atribuicao de privilegios sem controle.
 
 ## Executar
 
