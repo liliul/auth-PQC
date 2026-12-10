@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { createApp } from "../../src/app";
 
 describe("API initialization", () => {
+  const app = createApp(async () => {});
+
   test("returns API status", async () => {
-    const response = await createApp().handle(
+    const response = await app.handle(
       new Request("http://localhost/"),
     );
 
@@ -15,13 +17,40 @@ describe("API initialization", () => {
   });
 
   test("returns health status", async () => {
-    const response = await createApp().handle(
+    const response = await app.handle(
       new Request("http://localhost/health"),
     );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: "ok",
+    });
+  });
+
+  test("reports database readiness", async () => {
+    const response = await app.handle(
+      new Request("http://localhost/health/ready"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      status: "ok",
+      database: "connected",
+    });
+  });
+
+  test("returns unavailable when the database check fails", async () => {
+    const app = createApp(async () => {
+      throw new Error("connection failed");
+    });
+    const response = await app.handle(
+      new Request("http://localhost/health/ready"),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      status: "unavailable",
+      database: "disconnected",
     });
   });
 });
