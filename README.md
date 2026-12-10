@@ -12,9 +12,10 @@ Etapas implementadas:
 - Configuracao de ambiente
 - Conexao PostgreSQL com pool
 - Schema inicial e migrations versionadas
+- Funcoes e permissoes administrativas predefinidas
 - Endpoint de prontidao da API e do banco
 
-Autenticacao/MFA, fluxos de tokens, RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores.
+Autenticacao/MFA, fluxos de tokens, verificacao de RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. As funcoes e permissoes semeadas ainda nao protegem endpoints.
 
 ## Executar
 
