@@ -6,6 +6,8 @@ type Environment = {
   JWT_AUDIENCE: string;
   AUTH_MAX_FAILED_ATTEMPTS: number;
   AUTH_LOCKOUT_SECONDS: number;
+  AUTH_RATE_LIMIT_MAX_REQUESTS: number;
+  AUTH_RATE_LIMIT_WINDOW_SECONDS: number;
 };
 
 function readPort(): number {
@@ -61,5 +63,13 @@ export function getEnvironment(): Environment {
       5,
     ),
     AUTH_LOCKOUT_SECONDS: readPositiveInteger("AUTH_LOCKOUT_SECONDS", 900),
+    AUTH_RATE_LIMIT_MAX_REQUESTS: readPositiveInteger(
+      "AUTH_RATE_LIMIT_MAX_REQUESTS",
+      10,
+    ),
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: readPositiveInteger(
+      "AUTH_RATE_LIMIT_WINDOW_SECONDS",
+      60,
+    ),
   };
 }

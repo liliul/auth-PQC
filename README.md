@@ -18,9 +18,10 @@ Etapas implementadas:
 - Persistencia e criacao interna de usuarios
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
 - Bloqueio temporario apos tentativas invalidas (5 tentativas, 15 minutos por padrao)
+- Rate limiting configurado para rotas `/auth/*` (10 requisicoes por minuto por padrao)
 - Endpoint de prontidao da API e do banco
 
-Emissao de tokens, enforcement de MFA, rate limiting por origem, integracao do RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. A criacao de usuarios ainda nao esta exposta por endpoint; isso aguarda autenticacao e autorizacao para evitar cadastro publico ou atribuicao de privilegios sem controle.
+Ainda nao ha rotas de autenticacao; o limitador sera aplicado quando forem adicionadas. Ele usa o IP do socket, ignora `X-Forwarded-For` e e local ao processo. Configure a rede/proxy para preservar o IP real e use armazenamento compartilhado antes de executar varias instancias. Emissao de tokens, enforcement de MFA, integracao do RBAC nas rotas, auditoria e criptografia tambem ficam para etapas posteriores. A criacao de usuarios nao esta exposta por endpoint; isso aguarda autenticacao e autorizacao para evitar cadastro publico ou atribuicao de privilegios sem controle.
 
 ## Executar
 
