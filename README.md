@@ -11,9 +11,10 @@ Etapas implementadas:
 - ElysiaJS
 - Configuracao de ambiente
 - Conexao PostgreSQL com pool
+- Schema inicial e migrations versionadas
 - Endpoint de prontidao da API e do banco
 
-Os schemas/migrations, autenticacao, MFA, tokens, RBAC e criptografia serao implementados em etapas posteriores.
+Autenticacao/MFA, fluxos de tokens, RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores.
 
 ## Executar
 
@@ -21,6 +22,7 @@ Os schemas/migrations, autenticacao, MFA, tokens, RBAC e criptografia serao impl
 bun install
 cp .env.example .env
 docker compose up -d postgres
+bun run db:migrate
 bun run dev
 ```
 
@@ -37,6 +39,9 @@ Endpoints:
 ```bash
 bun run dev
 bun run start
+bun run db:migrate
 bun run test
 bun run typecheck
 ```
+
+As migrations SQL ficam em `src/database/migrations` e sao aplicadas em ordem, com o historico registrado em `schema_migrations`. O comando pode ser repetido sem reaplicar migrations ja registradas.
