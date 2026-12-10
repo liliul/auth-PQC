@@ -4,6 +4,8 @@ type Environment = {
   DATABASE_URL: string;
   JWT_ISSUER: string;
   JWT_AUDIENCE: string;
+  AUTH_MAX_FAILED_ATTEMPTS: number;
+  AUTH_LOCKOUT_SECONDS: number;
 };
 
 function readPort(): number {
@@ -32,6 +34,16 @@ function readDatabaseUrl(): string {
   return value;
 }
 
+function readPositiveInteger(name: string, defaultValue: number): number {
+  const value = Number(Bun.env[name] ?? defaultValue);
+
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${name} must be a positive integer`);
+  }
+
+  return value;
+}
+
 export function getEnvironment(): Environment {
   const nodeEnv = Bun.env.NODE_ENV ?? "development";
 
@@ -44,5 +56,10 @@ export function getEnvironment(): Environment {
     DATABASE_URL: readDatabaseUrl(),
     JWT_ISSUER: Bun.env.JWT_ISSUER ?? "quantum-auth-api",
     JWT_AUDIENCE: Bun.env.JWT_AUDIENCE ?? "quantum-admin",
+    AUTH_MAX_FAILED_ATTEMPTS: readPositiveInteger(
+      "AUTH_MAX_FAILED_ATTEMPTS",
+      5,
+    ),
+    AUTH_LOCKOUT_SECONDS: readPositiveInteger("AUTH_LOCKOUT_SECONDS", 900),
   };
 }

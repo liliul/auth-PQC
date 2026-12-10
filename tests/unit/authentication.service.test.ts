@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   AuthenticationService,
   InvalidCredentialsError,
+  type AuthenticationPolicy,
   type CredentialLookup,
   type PasswordVerifier,
 } from "../../src/modules/auth/authentication.service";
@@ -14,6 +15,11 @@ const activeUser: UserCredential = {
   isActive: true,
   mfaEnabled: false,
   lockedUntil: null,
+};
+
+const policy: AuthenticationPolicy = {
+  maximumFailedAttempts: 5,
+  lockoutSeconds: 900,
 };
 
 function createPasswordVerifier(
@@ -39,10 +45,15 @@ describe("AuthenticationService", () => {
         lookedUpEmail = email;
         return { ...activeUser, mfaEnabled: true };
       },
+      async recordFailedLogin() {},
+      async resetFailedLogins() {
+        return true;
+      },
     };
     const service = await AuthenticationService.create(
       users,
       createPasswordVerifier(true, []),
+      policy,
     );
 
     const result = await service.verifyCredentials(
@@ -64,10 +75,15 @@ describe("AuthenticationService", () => {
       async findCredentialByEmail() {
         return null;
       },
+      async recordFailedLogin() {},
+      async resetFailedLogins() {
+        return true;
+      },
     };
     const service = await AuthenticationService.create(
       users,
       createPasswordVerifier(false, verifiedHashes),
+      policy,
     );
 
     await expect(
@@ -77,18 +93,27 @@ describe("AuthenticationService", () => {
   });
 
   test("rejects a wrong password with the generic credential error", async () => {
+    const recordedAttempts: Array<[string, number, number]> = [];
     const service = await AuthenticationService.create(
       {
         async findCredentialByEmail() {
           return activeUser;
         },
+        async recordFailedLogin(userId, maximumAttempts, lockoutSeconds) {
+          recordedAttempts.push([userId, maximumAttempts, lockoutSeconds]);
+        },
+        async resetFailedLogins() {
+          return true;
+        },
       },
       createPasswordVerifier(false, []),
+      policy,
     );
 
     await expect(
       service.verifyCredentials("admin@example.com", "wrong password"),
     ).rejects.toThrow("Invalid email or password");
+    expect(recordedAttempts).toEqual([["user-id", 5, 900]]);
   });
 
   test("rejects inactive and locked users even when their password matches", async () => {
@@ -98,10 +123,17 @@ describe("AuthenticationService", () => {
           ? { ...activeUser, isActive: false }
           : { ...activeUser, lockedUntil: new Date(Date.now() + 60_000) };
       },
+      async recordFailedLogin() {
+        throw new Error("locked/inactive users must not increment attempts");
+      },
+      async resetFailedLogins() {
+        return true;
+      },
     };
     const service = await AuthenticationService.create(
       users,
       createPasswordVerifier(true, []),
+      policy,
     );
 
     await expect(

@@ -78,4 +78,37 @@ export class UsersRepository {
       createdAt: user.created_at,
     };
   }
+
+  async recordFailedLogin(
+    userId: string,
+    maximumAttempts: number,
+    lockoutSeconds: number,
+  ): Promise<void> {
+    await this.database`
+      UPDATE users
+      SET
+        failed_login_attempts = failed_login_attempts + 1,
+        locked_until = CASE
+          WHEN failed_login_attempts + 1 >= ${maximumAttempts}
+            THEN now() + (${lockoutSeconds} * interval '1 second')
+          ELSE locked_until
+        END
+      WHERE id = ${userId}::uuid
+        AND is_active = true
+        AND (locked_until IS NULL OR locked_until <= now())
+    `;
+  }
+
+  async resetFailedLogins(userId: string): Promise<boolean> {
+    const updatedUsers = await this.database`
+      UPDATE users
+      SET failed_login_attempts = 0, locked_until = NULL
+      WHERE id = ${userId}::uuid
+        AND is_active = true
+        AND (locked_until IS NULL OR locked_until <= now())
+      RETURNING id
+    `;
+
+    return updatedUsers.length === 1;
+  }
 }

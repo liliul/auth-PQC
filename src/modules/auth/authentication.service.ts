@@ -2,6 +2,12 @@ import type { UserCredential } from "../users/users.repository";
 
 export interface CredentialLookup {
   findCredentialByEmail(email: string): Promise<UserCredential | null>;
+  recordFailedLogin(
+    userId: string,
+    maximumAttempts: number,
+    lockoutSeconds: number,
+  ): Promise<void>;
+  resetFailedLogins(userId: string): Promise<boolean>;
 }
 
 export interface PasswordVerifier {
@@ -13,6 +19,11 @@ export type CredentialVerification = {
   userId: string;
   email: string;
   mfaRequired: boolean;
+};
+
+export type AuthenticationPolicy = {
+  maximumFailedAttempts: number;
+  lockoutSeconds: number;
 };
 
 export class InvalidCredentialsError extends Error {
@@ -27,14 +38,25 @@ export class AuthenticationService {
     private readonly users: CredentialLookup,
     private readonly passwords: PasswordVerifier,
     private readonly dummyPasswordHash: string,
+    private readonly policy: AuthenticationPolicy,
   ) {}
 
   static async create(
     users: CredentialLookup,
     passwords: PasswordVerifier,
+    policy: AuthenticationPolicy,
   ): Promise<AuthenticationService> {
+    if (
+      !Number.isSafeInteger(policy.maximumFailedAttempts) ||
+      policy.maximumFailedAttempts <= 0 ||
+      !Number.isSafeInteger(policy.lockoutSeconds) ||
+      policy.lockoutSeconds <= 0
+    ) {
+      throw new Error("Authentication lockout policy must use positive integers");
+    }
+
     const dummyPasswordHash = await passwords.hash(crypto.randomUUID());
-    return new AuthenticationService(users, passwords, dummyPasswordHash);
+    return new AuthenticationService(users, passwords, dummyPasswordHash, policy);
   }
 
   async verifyCredentials(
@@ -52,7 +74,21 @@ export class AuthenticationService {
       user?.lockedUntil !== undefined &&
       user.lockedUntil > new Date();
 
-    if (!user || !user.isActive || isLocked || !passwordMatches) {
+    if (!user || !user.isActive || isLocked) {
+      throw new InvalidCredentialsError();
+    }
+
+    if (!passwordMatches) {
+      await this.users.recordFailedLogin(
+        user.id,
+        this.policy.maximumFailedAttempts,
+        this.policy.lockoutSeconds,
+      );
+      throw new InvalidCredentialsError();
+    }
+
+    const resetSucceeded = await this.users.resetFailedLogins(user.id);
+    if (!resetSucceeded) {
       throw new InvalidCredentialsError();
     }
 

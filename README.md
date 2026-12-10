@@ -17,9 +17,10 @@ Etapas implementadas:
 - Servico de hash e verificacao de senhas com Argon2id
 - Persistencia e criacao interna de usuarios
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
+- Bloqueio temporario apos tentativas invalidas (5 tentativas, 15 minutos por padrao)
 - Endpoint de prontidao da API e do banco
 
-Emissao de tokens, enforcement de MFA, contagem/bloqueio de tentativas, integracao do RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. A criacao de usuarios ainda nao esta exposta por endpoint; isso aguarda autenticacao e autorizacao para evitar cadastro publico ou atribuicao de privilegios sem controle.
+Emissao de tokens, enforcement de MFA, rate limiting por origem, integracao do RBAC nas rotas, auditoria e criptografia serao implementados em etapas posteriores. A criacao de usuarios ainda nao esta exposta por endpoint; isso aguarda autenticacao e autorizacao para evitar cadastro publico ou atribuicao de privilegios sem controle.
 
 ## Executar
 
