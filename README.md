@@ -1,4 +1,4 @@
-# Quantum Auth API
+# Auth Pos Quântica API
 
 API administrativa de autenticacao preparada para evolucao em autenticacao pos-quantica.
 
@@ -26,6 +26,7 @@ Etapas implementadas:
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
 - Setup TOTP, QR Code, replay protection e Recovery Codes com hashes
 - Registro persistente de eventos administrativos em audit_logs
+- Eventos automaticos de login, logout, refresh e MFA em audit_logs
 - Endpoint protegido GET `/admin/audit` com permissao `audit:read`
 - Bloqueio temporario apos tentativas invalidas (5 tentativas, 15 minutos por padrao)
 - Rate limiting configurado para rotas `/auth/*` (10 requisicoes por minuto por padrao)

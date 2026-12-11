@@ -50,6 +50,8 @@ export type LoginSessionResult = {
   expiresAt: Date;
   refreshToken?: string;
   refreshTokenExpiresAt?: Date;
+  actorUserId?: string;
+  sessionId?: string;
 };
 
 export interface RefreshTokenIssuer {
@@ -72,6 +74,8 @@ export type RefreshSessionResult = {
   expiresAt: Date;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
+  actorUserId?: string;
+  sessionId?: string;
 };
 
 export class SessionAuthenticationService {
@@ -174,6 +178,8 @@ export class SessionAuthenticationService {
       expiresAt: token.expiresAt,
       refreshToken,
       refreshTokenExpiresAt,
+      actorUserId: userId,
+      sessionId,
     };
   }
 
@@ -202,6 +208,8 @@ export class SessionAuthenticationService {
       expiresAt: accessToken.expiresAt,
       refreshToken: rotated.token,
       refreshTokenExpiresAt: rotated.expiresAt,
+      actorUserId: userId,
+      sessionId: rotated.sessionId,
     };
   }
 

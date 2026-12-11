@@ -80,6 +80,7 @@ const app = createApp(
   authentication,
   mfaRoutes,
   auditRoutes,
+  audit,
 );
 
 app.listen({

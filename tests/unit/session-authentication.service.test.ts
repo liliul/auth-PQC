@@ -81,6 +81,8 @@ describe("SessionAuthenticationService", () => {
       accessToken: "signed-access-token",
       tokenType: "Bearer",
       expiresAt: accessTokenResult.expiresAt,
+      actorUserId: "user-id",
+      sessionId: createdSession[0],
     });
   });
 

@@ -9,6 +9,7 @@ import { createMfaRoutes } from "./modules/mfa/mfa.routes";
 import type { MfaRoutes } from "./modules/mfa/mfa.routes";
 import { createAuditRoutes } from "./modules/audit/audit.routes";
 import type { AuditRoutes } from "./modules/audit/audit.routes";
+import type { AuditRecorder } from "./modules/audit/audit.service";
 
 type ReadinessCheck = () => Promise<void>;
 
@@ -19,6 +20,7 @@ export function createApp(
   refreshRoutes?: RefreshRoutes,
   mfaRoutes?: MfaRoutes,
   auditRoutes?: AuditRoutes,
+  audit?: AuditRecorder,
 ) {
   const app = new Elysia()
     .use(createRateLimitPlugin(rateLimiter))
@@ -41,11 +43,11 @@ export function createApp(
     });
 
   const withAuthentication =
-    authentication ? app.use(createAuthRoutes(authentication)) : app;
+    authentication ? app.use(createAuthRoutes(authentication, audit)) : app;
   const withRefresh = refreshRoutes
-    ? withAuthentication.use(createRefreshRoutes(refreshRoutes))
+    ? withAuthentication.use(createRefreshRoutes(refreshRoutes, audit))
     : withAuthentication;
   const withMfa =
-    mfaRoutes ? withRefresh.use(createMfaRoutes(mfaRoutes)) : withRefresh;
+    mfaRoutes ? withRefresh.use(createMfaRoutes(mfaRoutes, audit)) : withRefresh;
   return auditRoutes ? withMfa.use(createAuditRoutes(auditRoutes)) : withMfa;
 }
