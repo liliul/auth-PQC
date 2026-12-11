@@ -57,6 +57,16 @@ export class UsersRepository {
     };
   }
 
+  async findEmailById(userId: string): Promise<string | null> {
+    const [user] = await this.database<{ email: string }[]>`
+      SELECT email
+      FROM users
+      WHERE id = ${userId}::uuid
+      LIMIT 1
+    `;
+    return user?.email ?? null;
+  }
+
   async create(
     email: string,
     passwordHash: string,

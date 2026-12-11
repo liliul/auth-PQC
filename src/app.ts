@@ -5,6 +5,8 @@ import { createAuthRoutes } from "./modules/auth/auth.routes";
 import type { AuthenticationRoutes } from "./modules/auth/auth.routes";
 import { createRefreshRoutes } from "./modules/tokens/refresh-token-routes";
 import type { RefreshRoutes } from "./modules/tokens/refresh-token-routes";
+import { createMfaRoutes } from "./modules/mfa/mfa.routes";
+import type { MfaRoutes } from "./modules/mfa/mfa.routes";
 
 type ReadinessCheck = () => Promise<void>;
 
@@ -13,6 +15,7 @@ export function createApp(
   rateLimiter: FixedWindowRateLimiter,
   authentication?: AuthenticationRoutes,
   refreshRoutes?: RefreshRoutes,
+  mfaRoutes?: MfaRoutes,
 ) {
   const app = new Elysia()
     .use(createRateLimitPlugin(rateLimiter))
@@ -36,7 +39,8 @@ export function createApp(
 
   const withAuthentication =
     authentication ? app.use(createAuthRoutes(authentication)) : app;
-  return refreshRoutes
+  const withRefresh = refreshRoutes
     ? withAuthentication.use(createRefreshRoutes(refreshRoutes))
     : withAuthentication;
+  return mfaRoutes ? withRefresh.use(createMfaRoutes(mfaRoutes)) : withRefresh;
 }

@@ -97,6 +97,32 @@ export class MfaRepository {
     return updatedSecrets.length === 1;
   }
 
+  async disable(userId: string): Promise<boolean> {
+    return this.database.begin(async (transaction) => {
+      const updatedSecrets = await transaction`
+        UPDATE mfa_secrets
+        SET enabled = false, confirmed_at = NULL, last_used_time_step = NULL
+        WHERE user_id = ${userId}::uuid
+          AND enabled = true
+        RETURNING id
+      `;
+      if (updatedSecrets.length !== 1) {
+        return false;
+      }
+
+      await transaction`
+        UPDATE users
+        SET mfa_enabled = false
+        WHERE id = ${userId}::uuid
+      `;
+      await transaction`
+        DELETE FROM recovery_codes
+        WHERE user_id = ${userId}::uuid
+      `;
+      return true;
+    });
+  }
+
   async replaceRecoveryCodes(
     userId: string,
     codeHashes: string[],

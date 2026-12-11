@@ -29,6 +29,13 @@ export class MfaAlreadyEnabledError extends Error {
   }
 }
 
+export class MfaNotEnabledError extends Error {
+  constructor() {
+    super("MFA is not enabled");
+    this.name = "MfaNotEnabledError";
+  }
+}
+
 export class MfaService {
   constructor(
     private readonly repository: MfaRepository,
@@ -122,6 +129,13 @@ export class MfaService {
       userId,
       this.hashRecoveryCode(code),
     );
+  }
+
+  async disable(userId: string): Promise<void> {
+    const disabled = await this.repository.disable(userId);
+    if (!disabled) {
+      throw new MfaNotEnabledError();
+    }
   }
 
   generateRecoveryCodes(count = 10): string[] {

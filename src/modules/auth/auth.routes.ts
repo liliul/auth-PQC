@@ -9,6 +9,7 @@ export interface AuthenticationRoutes {
   login(email: string, password: string): Promise<LoginSessionResult>;
   authenticateAccessToken(token: string): Promise<{ sessionId: string; userId: string }>;
   revokeCurrentSession(sessionId: string, userId: string): Promise<boolean>;
+  verifyMfa?(challengeId: string, code: string, useRecoveryCode: boolean): Promise<LoginSessionResult>;
 }
 
 function readBearerToken(headers: Record<string, string | undefined>): string | null {
@@ -33,7 +34,10 @@ export function createAuthRoutes(authentication: AuthenticationRoutes) {
 
           if (error instanceof MfaRequiredError) {
             set.status = 401;
-            return { error: "MFA verification required" };
+            return {
+              error: "MFA verification required",
+              challengeId: error.challengeId,
+            };
           }
 
           throw error;

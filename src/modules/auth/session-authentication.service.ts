@@ -16,6 +16,11 @@ export interface SessionStore {
   revoke(sessionId: string, userId: string): Promise<boolean>;
 }
 
+export interface MfaAuthenticator {
+  verifyTotp(userId: string, code: string): Promise<boolean>;
+  verifyRecoveryCode(userId: string, code: string): Promise<boolean>;
+}
+
 export interface CredentialAuthenticator {
   verifyCredentials(email: string, password: string): Promise<CredentialVerification>;
 }
@@ -26,7 +31,7 @@ export interface AccessTokenIssuer {
 }
 
 export class MfaRequiredError extends Error {
-  constructor() {
+  constructor(public readonly challengeId?: string) {
     super("A second authentication factor is required");
     this.name = "MfaRequiredError";
   }
@@ -76,17 +81,62 @@ export class SessionAuthenticationService {
     private readonly accessTokens: AccessTokenIssuer,
     private readonly refreshTokens?: RefreshTokenIssuer,
     private readonly refreshTokenTtlSeconds = 604_800,
+    private readonly mfa?: MfaAuthenticator,
   ) {}
+
+  private readonly mfaChallenges = new Map<
+    string,
+    { userId: string; expiresAt: number }
+  >();
 
   async login(email: string, password: string): Promise<LoginSessionResult> {
     const user = await this.credentials.verifyCredentials(email, password);
     if (user.mfaRequired) {
-      throw new MfaRequiredError();
+      if (!this.mfa) {
+        throw new MfaRequiredError();
+      }
+      const challengeId = crypto.randomUUID();
+      this.mfaChallenges.set(challengeId, {
+        userId: user.userId,
+        expiresAt: Date.now() + 5 * 60 * 1_000,
+      });
+      throw new MfaRequiredError(challengeId);
     }
 
+    return this.createAuthenticatedSession(user.userId);
+  }
+
+  async verifyMfa(
+    challengeId: string,
+    code: string,
+    useRecoveryCode = false,
+  ): Promise<LoginSessionResult> {
+    const challenge = this.mfaChallenges.get(challengeId);
+    if (!challenge || challenge.expiresAt <= Date.now()) {
+      this.mfaChallenges.delete(challengeId);
+      throw new InvalidSessionError();
+    }
+    if (!this.mfa) {
+      throw new InvalidSessionError();
+    }
+
+    const verified = useRecoveryCode
+      ? await this.mfa.verifyRecoveryCode(challenge.userId, code)
+      : await this.mfa.verifyTotp(challenge.userId, code);
+    if (!verified) {
+      throw new InvalidSessionError();
+    }
+
+    this.mfaChallenges.delete(challengeId);
+    return this.createAuthenticatedSession(challenge.userId);
+  }
+
+  private async createAuthenticatedSession(
+    userId: string,
+  ): Promise<LoginSessionResult> {
     const sessionId = crypto.randomUUID();
     const token = await this.accessTokens.issue({
-      userId: user.userId,
+      userId,
       sessionId,
     });
 
@@ -99,7 +149,7 @@ export class SessionAuthenticationService {
 
     await this.sessions.create(
       sessionId,
-      user.userId,
+      userId,
       refreshTokenExpiresAt ?? token.expiresAt,
     );
 
@@ -113,7 +163,7 @@ export class SessionAuthenticationService {
         refreshToken = issued.token;
         refreshTokenExpiresAt = issued.expiresAt;
       } catch (error) {
-        await this.sessions.revoke(sessionId, user.userId);
+        await this.sessions.revoke(sessionId, userId);
         throw error;
       }
     }

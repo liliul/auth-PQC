@@ -11,6 +11,8 @@ import { getJwtConfiguration } from "./config/jwt";
 import { AccessTokenService } from "./security/jwt/access-token.service";
 import { RefreshTokenRepository } from "./modules/tokens/refresh-token.repository";
 import { RefreshTokenService } from "./modules/tokens/refresh-token.service";
+import { MfaRepository } from "./modules/mfa/mfa.repository";
+import { MfaService } from "./modules/mfa/mfa.service";
 
 const env = getEnvironment();
 const database = createDatabaseClient(env.DATABASE_URL);
@@ -29,13 +31,30 @@ const accessTokens = new AccessTokenService(getJwtConfiguration());
 const refreshTokens = new RefreshTokenService(
   new RefreshTokenRepository(database),
 );
+const mfa = new MfaService(new MfaRepository(database));
 const authentication = new SessionAuthenticationService(
   credentials,
   sessions,
   accessTokens,
   refreshTokens,
   env.REFRESH_TOKEN_TTL_SECONDS,
+  mfa,
 );
+
+const mfaRoutes = {
+  authenticateAccessToken: (token: string) =>
+    authentication.authenticateAccessToken(token),
+  setup: (userId: string, email: string) => mfa.setup(userId, email),
+  enable: (userId: string, code: string) => mfa.enable(userId, code),
+  disable: (userId: string) => mfa.disable(userId),
+  verifyTotp: (userId: string, code: string) =>
+    mfa.verifyTotp(userId, code),
+  verifyRecoveryCode: (userId: string, code: string) =>
+    mfa.verifyRecoveryCode(userId, code),
+  findEmailById: (userId: string) => users.findEmailById(userId),
+  verifyMfa: (challengeId: string, code: string, useRecoveryCode: boolean) =>
+    authentication.verifyMfa(challengeId, code, useRecoveryCode),
+};
 
 const app = createApp(
   async () => {
@@ -44,6 +63,7 @@ const app = createApp(
   rateLimiter,
   authentication,
   authentication,
+  mfaRoutes,
 );
 
 app.listen({
