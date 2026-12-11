@@ -32,15 +32,22 @@ export class SessionsRepository {
   }
 
   async revoke(sessionId: string, userId: string): Promise<boolean> {
-    const revokedSessions = await this.database`
-      UPDATE sessions
-      SET revoked_at = now()
-      WHERE id = ${sessionId}::uuid
-        AND user_id = ${userId}::uuid
-        AND revoked_at IS NULL
-      RETURNING id
-    `;
+    return this.database.begin(async (transaction) => {
+      await transaction`
+        UPDATE refresh_tokens
+        SET revoked_at = COALESCE(revoked_at, now())
+        WHERE session_id = ${sessionId}::uuid
+      `;
+      const revokedSessions = await transaction`
+        UPDATE sessions
+        SET revoked_at = COALESCE(revoked_at, now())
+        WHERE id = ${sessionId}::uuid
+          AND user_id = ${userId}::uuid
+          AND revoked_at IS NULL
+        RETURNING id
+      `;
 
-    return revokedSessions.length === 1;
+      return revokedSessions.length === 1;
+    });
   }
 }

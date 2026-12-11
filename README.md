@@ -17,6 +17,7 @@ Etapas implementadas:
 - Servico de hash e verificacao de senhas com Argon2id
 - Servico de emissao e verificacao de Access Tokens JWT
 - Sessao persistida alinhada ao tempo de vida do Access Token
+- Refresh Tokens com rotation, familias e deteccao de reutilizacao
 - Middleware Bearer com autenticacao de sessao e autorizacao por permissao
 - Endpoints POST `/auth/login` e POST `/auth/logout`
 - Persistencia e criacao interna de usuarios
