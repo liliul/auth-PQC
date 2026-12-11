@@ -23,6 +23,7 @@ Etapas implementadas:
 - Endpoint POST `/auth/refresh`
 - Persistencia e criacao interna de usuarios
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
+- Setup TOTP, QR Code, replay protection e Recovery Codes com hashes
 - Bloqueio temporario apos tentativas invalidas (5 tentativas, 15 minutos por padrao)
 - Rate limiting configurado para rotas `/auth/*` (10 requisicoes por minuto por padrao)
 - Endpoint de prontidao da API e do banco
