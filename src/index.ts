@@ -13,6 +13,10 @@ import { RefreshTokenRepository } from "./modules/tokens/refresh-token.repositor
 import { RefreshTokenService } from "./modules/tokens/refresh-token.service";
 import { MfaRepository } from "./modules/mfa/mfa.repository";
 import { MfaService } from "./modules/mfa/mfa.service";
+import { AuditRepository } from "./modules/audit/audit.repository";
+import { AuditService } from "./modules/audit/audit.service";
+import { AuthorizationRepository } from "./modules/authorization/authorization.repository";
+import { AuthorizationService } from "./modules/authorization/authorization.service";
 
 const env = getEnvironment();
 const database = createDatabaseClient(env.DATABASE_URL);
@@ -55,6 +59,17 @@ const mfaRoutes = {
   verifyMfa: (challengeId: string, code: string, useRecoveryCode: boolean) =>
     authentication.verifyMfa(challengeId, code, useRecoveryCode),
 };
+const audit = new AuditService(new AuditRepository(database));
+const authorization = new AuthorizationService(
+  new AuthorizationRepository(database),
+);
+const auditRoutes = {
+  authenticateAccessToken: (token: string) =>
+    authentication.authenticateAccessToken(token),
+  requireAuditPermission: (userId: string) =>
+    authorization.requirePermission(userId, "audit:read"),
+  list: (limit?: number, offset?: number) => audit.list(limit, offset),
+};
 
 const app = createApp(
   async () => {
@@ -64,6 +79,7 @@ const app = createApp(
   authentication,
   authentication,
   mfaRoutes,
+  auditRoutes,
 );
 
 app.listen({
