@@ -10,6 +10,8 @@ import type { MfaRoutes } from "./modules/mfa/mfa.routes";
 import { createAuditRoutes } from "./modules/audit/audit.routes";
 import type { AuditRoutes } from "./modules/audit/audit.routes";
 import type { AuditRecorder } from "./modules/audit/audit.service";
+import { createAdminRoutes } from "./modules/admin/admin.routes";
+import type { AdminRoutes } from "./modules/admin/admin.routes";
 
 type ReadinessCheck = () => Promise<void>;
 
@@ -21,6 +23,7 @@ export function createApp(
   mfaRoutes?: MfaRoutes,
   auditRoutes?: AuditRoutes,
   audit?: AuditRecorder,
+  adminRoutes?: AdminRoutes,
 ) {
   const app = new Elysia()
     .use(createRateLimitPlugin(rateLimiter))
@@ -49,5 +52,7 @@ export function createApp(
     : withAuthentication;
   const withMfa =
     mfaRoutes ? withRefresh.use(createMfaRoutes(mfaRoutes, audit)) : withRefresh;
-  return auditRoutes ? withMfa.use(createAuditRoutes(auditRoutes)) : withMfa;
+  const withAudit =
+    auditRoutes ? withMfa.use(createAuditRoutes(auditRoutes)) : withMfa;
+  return adminRoutes ? withAudit.use(createAdminRoutes(adminRoutes, audit)) : withAudit;
 }

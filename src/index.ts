@@ -3,6 +3,7 @@ import { getEnvironment } from "./config/env";
 import { createDatabaseClient } from "./database/client";
 import { FixedWindowRateLimiter } from "./security/rate-limit/rate-limiter";
 import { UsersRepository } from "./modules/users/users.repository";
+import { UsersService } from "./modules/users/users.service";
 import { PasswordService } from "./modules/password/password.service";
 import { AuthenticationService } from "./modules/auth/authentication.service";
 import { SessionsRepository } from "./modules/sessions/sessions.repository";
@@ -70,6 +71,20 @@ const auditRoutes = {
     authorization.requirePermission(userId, "audit:read"),
   list: (limit?: number, offset?: number) => audit.list(limit, offset),
 };
+const adminRoutes = {
+  authenticateAccessToken: (token: string) =>
+    authentication.authenticateAccessToken(token),
+  requirePermission: (userId: string, permission: string) =>
+    authorization.requirePermission(userId, permission),
+  listUsers: (limit: number, offset: number) => users.list(limit, offset),
+  createUser: (email: string, password: string) =>
+    new UsersService(users, passwords).create(email, password),
+  setUserActive: (userId: string, isActive: boolean) =>
+    users.setActive(userId, isActive),
+  listSessions: (limit: number, offset: number) =>
+    sessions.list(limit, offset),
+  revokeSession: (sessionId: string) => sessions.revokeById(sessionId),
+};
 
 const app = createApp(
   async () => {
@@ -81,6 +96,7 @@ const app = createApp(
   mfaRoutes,
   auditRoutes,
   audit,
+  adminRoutes,
 );
 
 app.listen({
@@ -88,4 +104,4 @@ app.listen({
   port: env.PORT,
 });
 
-console.log(`Quantum Auth API running at http://localhost:${env.PORT}`);
+console.log(`Api auth Pos Quantica rodando na porta: http://localhost:${env.PORT}`);

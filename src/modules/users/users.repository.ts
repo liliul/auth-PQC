@@ -16,6 +16,14 @@ export type CreatedUser = {
   createdAt: Date;
 };
 
+export type AdminUser = {
+  id: string;
+  email: string;
+  isActive: boolean;
+  mfaEnabled: boolean;
+  createdAt: Date;
+};
+
 type UserCredentialRow = {
   id: string;
   email: string;
@@ -65,6 +73,41 @@ export class UsersRepository {
       LIMIT 1
     `;
     return user?.email ?? null;
+  }
+
+  async list(limit = 100, offset = 0): Promise<AdminUser[]> {
+    const rows = await this.database<
+      {
+        id: string;
+        email: string;
+        is_active: boolean;
+        mfa_enabled: boolean;
+        created_at: Date;
+      }[]
+    >`
+      SELECT id, email, is_active, mfa_enabled, created_at
+      FROM users
+      ORDER BY created_at DESC, id DESC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `;
+    return rows.map((row) => ({
+      id: row.id,
+      email: row.email,
+      isActive: row.is_active,
+      mfaEnabled: row.mfa_enabled,
+      createdAt: row.created_at,
+    }));
+  }
+
+  async setActive(userId: string, isActive: boolean): Promise<boolean> {
+    const users = await this.database`
+      UPDATE users
+      SET is_active = ${isActive}, updated_at = now()
+      WHERE id = ${userId}::uuid
+      RETURNING id
+    `;
+    return users.length === 1;
   }
 
   async create(

@@ -1,5 +1,14 @@
 import type { Sql } from "postgres";
 
+export type AdminSession = {
+  id: string;
+  userId: string;
+  createdAt: Date;
+  expiresAt: Date;
+  lastSeenAt: Date | null;
+  revokedAt: Date | null;
+};
+
 export class SessionsRepository {
   constructor(private readonly database: Sql) {}
 
@@ -43,6 +52,54 @@ export class SessionsRepository {
       LIMIT 1
     `;
     return session?.user_id ?? null;
+  }
+
+  async list(
+    limit = 100,
+    offset = 0,
+  ): Promise<AdminSession[]> {
+    const rows = await this.database<
+      {
+        id: string;
+        user_id: string;
+        created_at: Date;
+        expires_at: Date;
+        last_seen_at: Date | null;
+        revoked_at: Date | null;
+      }[]
+    >`
+      SELECT id, user_id, created_at, expires_at, last_seen_at, revoked_at
+      FROM sessions
+      ORDER BY created_at DESC, id DESC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `;
+    return rows.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      createdAt: row.created_at,
+      expiresAt: row.expires_at,
+      lastSeenAt: row.last_seen_at,
+      revokedAt: row.revoked_at,
+    }));
+  }
+
+  async revokeById(sessionId: string): Promise<boolean> {
+    return this.database.begin(async (transaction) => {
+      await transaction`
+        UPDATE refresh_tokens
+        SET revoked_at = COALESCE(revoked_at, now())
+        WHERE session_id = ${sessionId}::uuid
+      `;
+      const revokedSessions = await transaction`
+        UPDATE sessions
+        SET revoked_at = COALESCE(revoked_at, now())
+        WHERE id = ${sessionId}::uuid
+          AND revoked_at IS NULL
+        RETURNING id
+      `;
+      return revokedSessions.length === 1;
+    });
   }
 
   async revoke(sessionId: string, userId: string): Promise<boolean> {
