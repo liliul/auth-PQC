@@ -35,7 +35,9 @@ describe("AccessTokenService", () => {
   test("rejects altered tokens", async () => {
     const service = new AccessTokenService(configuration);
     const issued = await service.issue(identity);
-    const alteredToken = `${issued.token.slice(0, -1)}x`;
+    const [header, payload, signature] = issued.token.split(".");
+    const alteredSignature = `${signature?.[0] === "a" ? "b" : "a"}${signature?.slice(1)}`;
+    const alteredToken = `${header}.${payload}.${alteredSignature}`;
 
     await expect(service.verify(alteredToken)).rejects.toThrow();
   });

@@ -17,6 +17,7 @@ Etapas implementadas:
 - Servico de hash e verificacao de senhas com Argon2id
 - Servico de emissao e verificacao de Access Tokens JWT
 - Sessao persistida alinhada ao tempo de vida do Access Token
+- Middleware Bearer com autenticacao de sessao e autorizacao por permissao
 - Persistencia e criacao interna de usuarios
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
 - Bloqueio temporario apos tentativas invalidas (5 tentativas, 15 minutos por padrao)
