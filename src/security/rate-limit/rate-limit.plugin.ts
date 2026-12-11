@@ -9,7 +9,7 @@ type ClientAddressResolver = (
 export function createRateLimitPlugin(
   limiter: FixedWindowRateLimiter,
   resolveClientAddress: ClientAddressResolver = (_request, serverAddress) =>
-    serverAddress(),
+    serverAddress() ?? "unknown",
 ) {
   return new Elysia({ name: "auth-rate-limit" }).onBeforeHandle(
     { as: "global" },
