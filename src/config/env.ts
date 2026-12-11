@@ -8,6 +8,7 @@ type Environment = {
   AUTH_LOCKOUT_SECONDS: number;
   AUTH_RATE_LIMIT_MAX_REQUESTS: number;
   AUTH_RATE_LIMIT_WINDOW_SECONDS: number;
+  REFRESH_TOKEN_TTL_SECONDS: number;
 };
 
 function readPort(): number {
@@ -46,6 +47,30 @@ function readPositiveInteger(name: string, defaultValue: number): number {
   return value;
 }
 
+function readDurationSeconds(name: string, defaultValue: string): number {
+  const match = /^([1-9]\d*)(s|m|h|d)$/.exec(
+    Bun.env[name] ?? defaultValue,
+  );
+  if (!match) {
+    throw new Error(`${name} must be a positive duration such as 7d`);
+  }
+
+  const amount = Number(match[1]);
+  const unitSeconds = {
+    s: 1,
+    m: 60,
+    h: 3_600,
+    d: 86_400,
+  }[match[2] as "s" | "m" | "h" | "d"];
+  const seconds = amount * unitSeconds;
+
+  if (!Number.isSafeInteger(seconds)) {
+    throw new Error(`${name} exceeds the supported duration`);
+  }
+
+  return seconds;
+}
+
 export function getEnvironment(): Environment {
   const nodeEnv = Bun.env.NODE_ENV ?? "development";
 
@@ -70,6 +95,10 @@ export function getEnvironment(): Environment {
     AUTH_RATE_LIMIT_WINDOW_SECONDS: readPositiveInteger(
       "AUTH_RATE_LIMIT_WINDOW_SECONDS",
       60,
+    ),
+    REFRESH_TOKEN_TTL_SECONDS: readDurationSeconds(
+      "REFRESH_TOKEN_TTL",
+      "7d",
     ),
   };
 }

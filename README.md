@@ -20,13 +20,14 @@ Etapas implementadas:
 - Refresh Tokens com rotation, familias e deteccao de reutilizacao
 - Middleware Bearer com autenticacao de sessao e autorizacao por permissao
 - Endpoints POST `/auth/login` e POST `/auth/logout`
+- Endpoint POST `/auth/refresh`
 - Persistencia e criacao interna de usuarios
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
 - Bloqueio temporario apos tentativas invalidas (5 tentativas, 15 minutos por padrao)
 - Rate limiting configurado para rotas `/auth/*` (10 requisicoes por minuto por padrao)
 - Endpoint de prontidao da API e do banco
 
-As rotas `/auth/login` e `/auth/logout` estao implementadas. O limitador usa o IP do socket, ignora `X-Forwarded-For` e e local ao processo. Configure a rede/proxy para preservar o IP real e use armazenamento compartilhado antes de executar varias instancias. O JWT usa assinatura classica HS256 e nao e pos-quantico. Antes de executar em producao, configure `JWT_SECRET` com pelo menos 32 bytes aleatorios (por exemplo, `openssl rand -hex 32`). A logica de MFA ainda nao esta integrada; o login com MFA ativado retorna `401` informando que o segundo fator e necessario. Refresh tokens, enforcement completo de MFA, RBAC nas rotas, auditoria e criptografia PQC ficam para etapas posteriores. A criacao de usuarios nao esta exposta por endpoint; isso aguarda autorizacao administrativa.
+As rotas `/auth/login`, `/auth/refresh` e `/auth/logout` estao implementadas. O limitador usa o IP do socket, ignora `X-Forwarded-For` e e local ao processo. Configure a rede/proxy para preservar o IP real e use armazenamento compartilhado antes de executar varias instancias. O JWT usa assinatura classica HS256 e nao e pos-quantico. Antes de executar em producao, configure `JWT_SECRET` com pelo menos 32 bytes aleatorios (por exemplo, `openssl rand -hex 32`). Login com MFA ativado retorna `401` informando que o segundo fator e necessario. Refresh token reuse revoga a sessao e a familia inteira. Enforcement completo de MFA, RBAC nas rotas, auditoria e criptografia PQC ficam para etapas posteriores. A criacao de usuarios nao esta exposta por endpoint; isso aguarda autorizacao administrativa.
 
 ## Executar
 

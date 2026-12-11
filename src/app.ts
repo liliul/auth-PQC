@@ -3,6 +3,8 @@ import { createRateLimitPlugin } from "./security/rate-limit/rate-limit.plugin";
 import { FixedWindowRateLimiter } from "./security/rate-limit/rate-limiter";
 import { createAuthRoutes } from "./modules/auth/auth.routes";
 import type { AuthenticationRoutes } from "./modules/auth/auth.routes";
+import { createRefreshRoutes } from "./modules/tokens/refresh-token-routes";
+import type { RefreshRoutes } from "./modules/tokens/refresh-token-routes";
 
 type ReadinessCheck = () => Promise<void>;
 
@@ -10,6 +12,7 @@ export function createApp(
   checkDatabase: ReadinessCheck,
   rateLimiter: FixedWindowRateLimiter,
   authentication?: AuthenticationRoutes,
+  refreshRoutes?: RefreshRoutes,
 ) {
   const app = new Elysia()
     .use(createRateLimitPlugin(rateLimiter))
@@ -31,5 +34,9 @@ export function createApp(
       }
     });
 
-  return authentication ? app.use(createAuthRoutes(authentication)) : app;
+  const withAuthentication =
+    authentication ? app.use(createAuthRoutes(authentication)) : app;
+  return refreshRoutes
+    ? withAuthentication.use(createRefreshRoutes(refreshRoutes))
+    : withAuthentication;
 }

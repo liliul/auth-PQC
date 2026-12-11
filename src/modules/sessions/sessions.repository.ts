@@ -31,6 +31,20 @@ export class SessionsRepository {
     return result?.active ?? false;
   }
 
+  async findUserId(sessionId: string): Promise<string | null> {
+    const [session] = await this.database<{ user_id: string }[]>`
+      SELECT user_id
+      FROM sessions
+      JOIN users ON users.id = sessions.user_id
+      WHERE sessions.id = ${sessionId}::uuid
+        AND sessions.revoked_at IS NULL
+        AND sessions.expires_at > now()
+        AND users.is_active = true
+      LIMIT 1
+    `;
+    return session?.user_id ?? null;
+  }
+
   async revoke(sessionId: string, userId: string): Promise<boolean> {
     return this.database.begin(async (transaction) => {
       await transaction`
