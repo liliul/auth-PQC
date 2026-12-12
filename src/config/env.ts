@@ -9,7 +9,7 @@ type Environment = {
   AUTH_RATE_LIMIT_MAX_REQUESTS: number;
   AUTH_RATE_LIMIT_WINDOW_SECONDS: number;
   REFRESH_TOKEN_TTL_SECONDS: number;
-  CRYPTO_PROVIDER: "classical";
+  CRYPTO_PROVIDER: "classical" | "ml-dsa";
   CRYPTO_KEY_VERSION: number;
 };
 
@@ -59,6 +59,19 @@ function readCryptoKeyVersion(): number {
   }
 
   return numericValue;
+}
+
+function readCryptoProvider(): "classical" | "ml-dsa" {
+  const provider = Bun.env.CRYPTO_PROVIDER ?? "classical";
+  if (provider === "ml-dsa") {
+    return "ml-dsa";
+  }
+  if (provider === "classical") {
+    return "classical";
+  }
+  throw new Error(
+    "CRYPTO_PROVIDER must be classical or ml-dsa; ML-KEM and SLH-DSA are not implemented",
+  );
 }
 
 function readDurationSeconds(name: string, defaultValue: string): number {
@@ -114,7 +127,7 @@ export function getEnvironment(): Environment {
       "REFRESH_TOKEN_TTL",
       "7d",
     ),
-    CRYPTO_PROVIDER: "classical",
+    CRYPTO_PROVIDER: readCryptoProvider(),
     CRYPTO_KEY_VERSION: readCryptoKeyVersion(),
   };
 }

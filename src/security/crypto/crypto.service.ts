@@ -5,6 +5,7 @@ import type {
   CryptoKeySet,
 } from "./interfaces/crypto-provider";
 import { ClassicalHmacProvider } from "./providers/classical-hmac.provider";
+import { MlDsaProvider } from "./providers/ml-dsa.provider";
 
 export type CryptoProviderName =
   | "classical"
@@ -25,8 +26,12 @@ export class CryptoService {
     CryptoProvider
   >();
 
-  constructor(classicalProvider = new ClassicalHmacProvider()) {
+  constructor(
+    classicalProvider = new ClassicalHmacProvider(),
+    mlDsaProvider = new MlDsaProvider("ml-dsa-44"),
+  ) {
     this.providers.set("classical", classicalProvider);
+    this.providers.set("ml-dsa", mlDsaProvider);
   }
 
   async createSigner(
@@ -48,6 +53,9 @@ export class CryptoService {
   getAlgorithm(providerName: CryptoProviderName): CryptoAlgorithmFamily {
     if (providerName === "classical") {
       return "classical-hmac";
+    }
+    if (providerName === "ml-dsa") {
+      return "ml-dsa";
     }
     throw new UnsupportedCryptoProviderError(providerName);
   }

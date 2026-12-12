@@ -23,6 +23,7 @@ import { PasswordResetRepository } from "./modules/password/password-reset.repos
 import { PasswordResetService } from "./modules/password/password-reset.service";
 import { CryptoService } from "./security/crypto/crypto.service";
 import { EnvironmentKeyStore } from "./security/crypto/key-management/key-store";
+import { MlDsaProvider } from "./security/crypto/providers/ml-dsa.provider";
 
 const env = getEnvironment();
 const database = createDatabaseClient(env.DATABASE_URL);
@@ -118,16 +119,25 @@ const passwordReset = new PasswordResetService(
   passwords,
 );
 const crypto = new CryptoService();
-const cryptoKeyStore = new EnvironmentKeyStore(
-  getJwtConfiguration().secret,
-);
-const cryptoKey = cryptoKeyStore.getKey(env.CRYPTO_KEY_VERSION);
-await crypto.createSigner("classical", {
-  keyId: cryptoKey.keyId,
-  keyVersion: cryptoKey.keyVersion,
-  publicKey: null,
-  privateKey: cryptoKey.privateKey,
-});
+if (env.CRYPTO_PROVIDER === "ml-dsa") {
+  const mlDsaProvider = new MlDsaProvider("ml-dsa-44");
+  const mlDsaKeySet = mlDsaProvider.generateKeySet(
+    `ml-dsa-v${env.CRYPTO_KEY_VERSION}`,
+    env.CRYPTO_KEY_VERSION,
+  );
+  await crypto.createSigner("ml-dsa", mlDsaKeySet);
+} else {
+  const cryptoKeyStore = new EnvironmentKeyStore(
+    getJwtConfiguration().secret,
+  );
+  const cryptoKey = cryptoKeyStore.getKey(env.CRYPTO_KEY_VERSION);
+  await crypto.createSigner("classical", {
+    keyId: cryptoKey.keyId,
+    keyVersion: cryptoKey.keyVersion,
+    publicKey: null,
+    privateKey: cryptoKey.privateKey,
+  });
+}
 const passwordRoutes = {
   authenticateAccessToken: (token: string) =>
     authentication.authenticateAccessToken(token),
@@ -164,8 +174,8 @@ const app = createApp(
   rolesRoutes,
   passwordRoutes,
   {
-    provider: "classical",
-    algorithm: crypto.getAlgorithm("classical"),
+    provider: env.CRYPTO_PROVIDER,
+    algorithm: crypto.getAlgorithm(env.CRYPTO_PROVIDER),
   },
 );
 
