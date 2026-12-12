@@ -89,6 +89,12 @@ export function createAuthRoutes(
         }
       },
       {
+        detail: {
+          tags: ["Authentication"],
+          summary: "Authenticate an administrator",
+          description:
+            "Returns tokens or an MFA challenge for users with MFA enabled.",
+        },
         body: t.Object({
           email: t.String({ minLength: 1, maxLength: 320 }),
           password: t.String({ minLength: 1, maxLength: 1024 }),

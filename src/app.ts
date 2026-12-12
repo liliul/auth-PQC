@@ -1,4 +1,5 @@
 import { Elysia } from "elysia";
+import { openapi } from "@elysiajs/openapi";
 import { createRateLimitPlugin } from "./security/rate-limit/rate-limit.plugin";
 import { FixedWindowRateLimiter } from "./security/rate-limit/rate-limiter";
 import { createAuthRoutes } from "./modules/auth/auth.routes";
@@ -16,6 +17,7 @@ import { createRolesRoutes } from "./modules/roles/roles.routes";
 import type { RolesRoutes } from "./modules/roles/roles.routes";
 import { createPasswordRoutes } from "./modules/password/password.routes";
 import type { PasswordRoutes } from "./modules/password/password.routes";
+import type { CryptoService, CryptoProviderName } from "./security/crypto/crypto.service";
 
 type ReadinessCheck = () => Promise<void>;
 
@@ -30,8 +32,40 @@ export function createApp(
   adminRoutes?: AdminRoutes,
   rolesRoutes?: RolesRoutes,
   passwordRoutes?: PasswordRoutes,
+  cryptoStatus?: {
+    provider: CryptoProviderName;
+    algorithm: string;
+  },
 ) {
   const app = new Elysia()
+    .use(
+      openapi({
+        path: "/openapi",
+        specPath: "/openapi/json",
+        provider: "swagger-ui",
+        documentation: {
+          openapi: "3.1.1",
+          info: {
+            title: "Quantum Auth API",
+            version: "1.0.0",
+            description:
+              "Post-Quantum Ready Authentication and Authorization API",
+          },
+          components: {
+            securitySchemes: {
+              bearerAuth: {
+                type: "http",
+                scheme: "bearer",
+                bearerFormat: "JWT",
+                description:
+                  "Access Token JWT recebido em POST /auth/login ou /auth/2fa/verify",
+              },
+            },
+          },
+          security: [{ bearerAuth: [] }],
+        },
+      }),
+    )
     .use(createRateLimitPlugin(rateLimiter))
     .get("/", () => ({
       name: "Quantum Auth API",
@@ -39,6 +73,10 @@ export function createApp(
     }))
     .get("/health", () => ({
       status: "ok",
+      crypto: cryptoStatus ?? {
+        provider: "classical",
+        algorithm: "classical-hmac",
+      },
     }))
     .get("/health/ready", async ({ set }) => {
       try {

@@ -26,9 +26,7 @@ describe("API initialization", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      status: "ok",
-    });
+    expect(await response.json()).toMatchObject({ status: "ok" });
   });
 
   test("reports database readiness", async () => {

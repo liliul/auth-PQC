@@ -73,6 +73,12 @@ export function createRefreshRoutes(
       }
     },
     {
+      detail: {
+        tags: ["Authentication"],
+        summary: "Rotate refresh token",
+        description:
+          "Returns a new access token and refresh token. Reuse revokes the family.",
+      },
       body: t.Object({
         refreshToken: t.String({ minLength: 43, maxLength: 512 }),
       }),

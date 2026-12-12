@@ -9,6 +9,8 @@ type Environment = {
   AUTH_RATE_LIMIT_MAX_REQUESTS: number;
   AUTH_RATE_LIMIT_WINDOW_SECONDS: number;
   REFRESH_TOKEN_TTL_SECONDS: number;
+  CRYPTO_PROVIDER: "classical";
+  CRYPTO_KEY_VERSION: number;
 };
 
 function readPort(): number {
@@ -45,6 +47,18 @@ function readPositiveInteger(name: string, defaultValue: number): number {
   }
 
   return value;
+}
+
+function readCryptoKeyVersion(): number {
+  const value = Bun.env.CRYPTO_KEY_VERSION ?? "1";
+  const match = /^v([1-9]\d*)$/i.exec(value);
+  const numericValue = match ? Number(match[1]) : Number(value);
+
+  if (!Number.isSafeInteger(numericValue) || numericValue <= 0) {
+    throw new Error("CRYPTO_KEY_VERSION must be a positive integer or v1-style version");
+  }
+
+  return numericValue;
 }
 
 function readDurationSeconds(name: string, defaultValue: string): number {
@@ -100,5 +114,7 @@ export function getEnvironment(): Environment {
       "REFRESH_TOKEN_TTL",
       "7d",
     ),
+    CRYPTO_PROVIDER: "classical",
+    CRYPTO_KEY_VERSION: readCryptoKeyVersion(),
   };
 }

@@ -94,6 +94,11 @@ export function createPasswordRoutes(
         }
       },
       {
+        detail: {
+          tags: ["Password"],
+          summary: "Change password",
+          security: [{ bearerAuth: [] }],
+        },
         body: t.Object({
           currentPassword: t.String({ minLength: 1, maxLength: 1024 }),
           newPassword: t.String({ minLength: 12, maxLength: 1024 }),
@@ -116,6 +121,12 @@ export function createPasswordRoutes(
         return { status: "If the account exists, a reset link has been sent" };
       },
       {
+        detail: {
+          tags: ["Password"],
+          summary: "Request password reset",
+          description:
+            "Always returns a generic response to prevent account enumeration.",
+        },
         body: t.Object({
           email: t.String({ minLength: 1, maxLength: 320 }),
         }),
@@ -155,6 +166,10 @@ export function createPasswordRoutes(
         }
       },
       {
+        detail: {
+          tags: ["Password"],
+          summary: "Reset password",
+        },
         body: t.Object({
           token: t.String({ minLength: 43, maxLength: 512 }),
           newPassword: t.String({ minLength: 12, maxLength: 1024 }),

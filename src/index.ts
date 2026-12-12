@@ -21,6 +21,8 @@ import { AuthorizationService } from "./modules/authorization/authorization.serv
 import { RolesRepository } from "./modules/roles/roles.repository";
 import { PasswordResetRepository } from "./modules/password/password-reset.repository";
 import { PasswordResetService } from "./modules/password/password-reset.service";
+import { CryptoService } from "./security/crypto/crypto.service";
+import { EnvironmentKeyStore } from "./security/crypto/key-management/key-store";
 
 const env = getEnvironment();
 const database = createDatabaseClient(env.DATABASE_URL);
@@ -115,6 +117,17 @@ const passwordReset = new PasswordResetService(
   new PasswordResetRepository(database),
   passwords,
 );
+const crypto = new CryptoService();
+const cryptoKeyStore = new EnvironmentKeyStore(
+  getJwtConfiguration().secret,
+);
+const cryptoKey = cryptoKeyStore.getKey(env.CRYPTO_KEY_VERSION);
+await crypto.createSigner("classical", {
+  keyId: cryptoKey.keyId,
+  keyVersion: cryptoKey.keyVersion,
+  publicKey: null,
+  privateKey: cryptoKey.privateKey,
+});
 const passwordRoutes = {
   authenticateAccessToken: (token: string) =>
     authentication.authenticateAccessToken(token),
@@ -150,6 +163,10 @@ const app = createApp(
   adminRoutes,
   rolesRoutes,
   passwordRoutes,
+  {
+    provider: "classical",
+    algorithm: crypto.getAlgorithm("classical"),
+  },
 );
 
 app.listen({
