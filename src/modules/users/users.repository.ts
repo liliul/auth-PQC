@@ -76,6 +76,28 @@ export class UsersRepository {
     return user?.email ?? null;
   }
 
+  async findCredentialById(
+    userId: string,
+  ): Promise<UserCredential | null> {
+    const [user] = await this.database<UserCredentialRow[]>`
+      SELECT id, email, password_hash, is_active, mfa_enabled, locked_until
+      FROM users
+      WHERE id = ${userId}::uuid
+      LIMIT 1
+    `;
+    if (!user) {
+      return null;
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      passwordHash: user.password_hash,
+      isActive: user.is_active,
+      mfaEnabled: user.mfa_enabled,
+      lockedUntil: user.locked_until,
+    };
+  }
+
   async list(limit = 100, offset = 0): Promise<AdminUser[]> {
     const rows = await this.database<
       {

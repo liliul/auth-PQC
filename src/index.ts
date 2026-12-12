@@ -19,6 +19,8 @@ import { AuditService } from "./modules/audit/audit.service";
 import { AuthorizationRepository } from "./modules/authorization/authorization.repository";
 import { AuthorizationService } from "./modules/authorization/authorization.service";
 import { RolesRepository } from "./modules/roles/roles.repository";
+import { PasswordResetRepository } from "./modules/password/password-reset.repository";
+import { PasswordResetService } from "./modules/password/password-reset.service";
 
 const env = getEnvironment();
 const database = createDatabaseClient(env.DATABASE_URL);
@@ -109,6 +111,31 @@ const rolesRoutes = {
   removePermission: (roleId: string, permissionId: string) =>
     rolesRepository.removePermission(roleId, permissionId),
 };
+const passwordReset = new PasswordResetService(
+  new PasswordResetRepository(database),
+  passwords,
+);
+const passwordRoutes = {
+  authenticateAccessToken: (token: string) =>
+    authentication.authenticateAccessToken(token),
+  findCredentialById: (userId: string) =>
+    users.findCredentialById(userId),
+  changePassword: (
+    userId: string,
+    currentPasswordHash: string,
+    currentPassword: string,
+    newPassword: string,
+  ) =>
+    passwordReset.changePassword(
+      userId,
+      currentPasswordHash,
+      currentPassword,
+      newPassword,
+    ),
+  forgotPassword: (email: string) => passwordReset.forgotPassword(email),
+  resetPassword: (token: string, newPassword: string) =>
+    passwordReset.resetPassword(token, newPassword),
+};
 
 const app = createApp(
   async () => {
@@ -122,6 +149,7 @@ const app = createApp(
   audit,
   adminRoutes,
   rolesRoutes,
+  passwordRoutes,
 );
 
 app.listen({
