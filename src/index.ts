@@ -85,6 +85,10 @@ const adminRoutes = {
   listSessions: (limit: number, offset: number) =>
     sessions.list(limit, offset),
   revokeSession: (sessionId: string) => sessions.revokeById(sessionId),
+  assignRole: (userId: string, roleId: string) =>
+    users.assignRole(userId, roleId),
+  removeRole: (userId: string, roleId: string) =>
+    users.removeRole(userId, roleId),
 };
 const rolesRepository = new RolesRepository(database);
 const rolesRoutes = {

@@ -22,6 +22,7 @@ export type AdminUser = {
   isActive: boolean;
   mfaEnabled: boolean;
   createdAt: Date;
+  roles: string[];
 };
 
 type UserCredentialRow = {
@@ -83,11 +84,24 @@ export class UsersRepository {
         is_active: boolean;
         mfa_enabled: boolean;
         created_at: Date;
+        roles: string[] | null;
       }[]
     >`
-      SELECT id, email, is_active, mfa_enabled, created_at
+      SELECT users.id,
+             users.email,
+             users.is_active,
+             users.mfa_enabled,
+             users.created_at,
+             COALESCE(
+               array_agg(roles.name ORDER BY roles.name)
+                 FILTER (WHERE roles.id IS NOT NULL),
+               ARRAY[]::text[]
+             ) AS roles
       FROM users
-      ORDER BY created_at DESC, id DESC
+      LEFT JOIN user_roles ON user_roles.user_id = users.id
+      LEFT JOIN roles ON roles.id = user_roles.role_id
+      GROUP BY users.id
+      ORDER BY users.created_at DESC, users.id DESC
       LIMIT ${limit}
       OFFSET ${offset}
     `;
@@ -97,7 +111,48 @@ export class UsersRepository {
       isActive: row.is_active,
       mfaEnabled: row.mfa_enabled,
       createdAt: row.created_at,
+      roles: row.roles ?? [],
     }));
+  }
+
+  async assignRole(userId: string, roleId: string): Promise<boolean> {
+    const rows = await this.database`
+      INSERT INTO user_roles (user_id, role_id)
+      VALUES (${userId}::uuid, ${roleId}::uuid)
+      ON CONFLICT (user_id, role_id) DO NOTHING
+      RETURNING user_id
+    `;
+    return rows.length === 1;
+  }
+
+  async removeRole(userId: string, roleId: string): Promise<boolean> {
+    return this.database.begin(async (transaction) => {
+      const [target] = await transaction<{ is_active: boolean }[]>`
+        SELECT is_active
+        FROM users
+        WHERE id = ${userId}::uuid
+      `;
+      if (!target) {
+        return false;
+      }
+
+      const roleRows = await transaction<{ count: number }[]>`
+        SELECT count(*)::int AS count
+        FROM user_roles
+        WHERE user_id = ${userId}::uuid
+      `;
+      if (target.is_active && (roleRows[0]?.count ?? 0) <= 1) {
+        return false;
+      }
+
+      const removed = await transaction`
+        DELETE FROM user_roles
+        WHERE user_id = ${userId}::uuid
+          AND role_id = ${roleId}::uuid
+        RETURNING user_id
+      `;
+      return removed.length === 1;
+    });
   }
 
   async setActive(userId: string, isActive: boolean): Promise<boolean> {

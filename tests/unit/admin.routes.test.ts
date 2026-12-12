@@ -31,6 +31,7 @@ function createHarness(options?: {
             isActive: true,
             mfaEnabled: false,
             createdAt: new Date("2026-12-11T18:00:00.000Z"),
+            roles: [],
           },
         ];
       },
@@ -50,6 +51,12 @@ function createHarness(options?: {
       },
       async revokeSession(sessionId) {
         return sessionId === "22222222-2222-4222-8222-222222222222";
+      },
+      async assignRole() {
+        return true;
+      },
+      async removeRole() {
+        return true;
       },
     }),
   );

@@ -18,6 +18,8 @@ export interface AdminRoutes {
   setUserActive(userId: string, isActive: boolean): Promise<boolean>;
   listSessions(limit: number, offset: number): Promise<AdminSession[]>;
   revokeSession(sessionId: string): Promise<boolean>;
+  assignRole(userId: string, roleId: string): Promise<boolean>;
+  removeRole(userId: string, roleId: string): Promise<boolean>;
 }
 
 function readBearerToken(
@@ -213,6 +215,66 @@ export function createAdminRoutes(
       },
       {
         params: t.Object({ id: t.String({ format: "uuid" }) }),
+      },
+    )
+    .put(
+      "/admin/users/:id/roles/:roleId",
+      async ({ headers, params, set, request, server }) => {
+        const context = getAuditRequestContext(request, server);
+        const identity = await authorize(headers, set, "users:update");
+        if (!identity) return { error: "Not authorized" };
+
+        const assigned = await admin.assignRole(params.id, params.roleId);
+        await recordAuditSafely(audit, {
+          eventType: "admin.users.assign_role",
+          actorUserId: identity.userId,
+          sessionId: identity.sessionId,
+          outcome: assigned ? "success" : "failure",
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+          details: { targetUserId: params.id, roleId: params.roleId },
+        });
+        if (!assigned) {
+          set.status = 409;
+          return { error: "User role is already assigned or not found" };
+        }
+        return { assigned: true };
+      },
+      {
+        params: t.Object({
+          id: t.String({ format: "uuid" }),
+          roleId: t.String({ format: "uuid" }),
+        }),
+      },
+    )
+    .delete(
+      "/admin/users/:id/roles/:roleId",
+      async ({ headers, params, set, request, server }) => {
+        const context = getAuditRequestContext(request, server);
+        const identity = await authorize(headers, set, "users:update");
+        if (!identity) return { error: "Not authorized" };
+
+        const removed = await admin.removeRole(params.id, params.roleId);
+        await recordAuditSafely(audit, {
+          eventType: "admin.users.remove_role",
+          actorUserId: identity.userId,
+          sessionId: identity.sessionId,
+          outcome: removed ? "success" : "failure",
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+          details: { targetUserId: params.id, roleId: params.roleId },
+        });
+        if (!removed) {
+          set.status = 409;
+          return { error: "Role not assigned or the active user must keep a role" };
+        }
+        return { removed: true };
+      },
+      {
+        params: t.Object({
+          id: t.String({ format: "uuid" }),
+          roleId: t.String({ format: "uuid" }),
+        }),
       },
     );
 }
