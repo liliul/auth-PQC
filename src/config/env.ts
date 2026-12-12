@@ -11,6 +11,7 @@ type Environment = {
   REFRESH_TOKEN_TTL_SECONDS: number;
   CRYPTO_PROVIDER: "classical" | "ml-dsa";
   CRYPTO_KEY_VERSION: number;
+  CRYPTO_MODE: "classical-only" | "pqc-only" | "hybrid";
 };
 
 function readPort(): number {
@@ -74,6 +75,20 @@ function readCryptoProvider(): "classical" | "ml-dsa" {
   );
 }
 
+function readCryptoMode(): "classical-only" | "pqc-only" | "hybrid" {
+  const mode = Bun.env.CRYPTO_MODE ?? "classical-only";
+  if (
+    mode === "classical-only" ||
+    mode === "pqc-only" ||
+    mode === "hybrid"
+  ) {
+    return mode;
+  }
+  throw new Error(
+    "CRYPTO_MODE must be classical-only, pqc-only or hybrid",
+  );
+}
+
 function readDurationSeconds(name: string, defaultValue: string): number {
   const match = /^([1-9]\d*)(s|m|h|d)$/.exec(
     Bun.env[name] ?? defaultValue,
@@ -100,6 +115,24 @@ function readDurationSeconds(name: string, defaultValue: string): number {
 
 export function getEnvironment(): Environment {
   const nodeEnv = Bun.env.NODE_ENV ?? "development";
+  const cryptoProvider = readCryptoProvider();
+  const cryptoMode = readCryptoMode();
+
+  if (cryptoMode === "classical-only" && cryptoProvider !== "classical") {
+    throw new Error(
+      "classical-only mode requires CRYPTO_PROVIDER=classical",
+    );
+  }
+  if (cryptoMode === "hybrid" && cryptoProvider !== "ml-dsa") {
+    throw new Error(
+      "hybrid mode requires CRYPTO_PROVIDER=ml-dsa",
+    );
+  }
+  if (cryptoMode === "pqc-only") {
+    throw new Error(
+      "pqc-only mode is not available without an interoperable PQC JOSE/JWT provider",
+    );
+  }
 
   return {
     NODE_ENV:
@@ -127,7 +160,8 @@ export function getEnvironment(): Environment {
       "REFRESH_TOKEN_TTL",
       "7d",
     ),
-    CRYPTO_PROVIDER: readCryptoProvider(),
+    CRYPTO_PROVIDER: cryptoProvider,
     CRYPTO_KEY_VERSION: readCryptoKeyVersion(),
+    CRYPTO_MODE: cryptoMode,
   };
 }

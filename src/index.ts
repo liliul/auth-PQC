@@ -119,7 +119,37 @@ const passwordReset = new PasswordResetService(
   passwords,
 );
 const crypto = new CryptoService();
-if (env.CRYPTO_PROVIDER === "ml-dsa") {
+if (env.CRYPTO_MODE === "pqc-only") {
+  throw new Error(
+    "CRYPTO_MODE=pqc-only is not available: no interoperable PQC JOSE/JWT provider",
+  );
+}
+
+if (env.CRYPTO_MODE === "hybrid") {
+  if (env.CRYPTO_PROVIDER !== "ml-dsa") {
+    throw new Error(
+      "Hybrid mode requires CRYPTO_PROVIDER=ml-dsa",
+    );
+  }
+  const classicalKeyStore = new EnvironmentKeyStore(
+    getJwtConfiguration().secret,
+  );
+  const classicalKey = classicalKeyStore.getKey(env.CRYPTO_KEY_VERSION);
+  const mlDsaProvider = new MlDsaProvider("ml-dsa-44");
+  const mlDsaKeySet = mlDsaProvider.generateKeySet(
+    `ml-dsa-v${env.CRYPTO_KEY_VERSION}`,
+    env.CRYPTO_KEY_VERSION,
+  );
+  await crypto.createHybridSigner(
+    {
+      keyId: classicalKey.keyId,
+      keyVersion: classicalKey.keyVersion,
+      publicKey: null,
+      privateKey: classicalKey.privateKey,
+    },
+    mlDsaKeySet,
+  );
+} else if (env.CRYPTO_PROVIDER === "ml-dsa") {
   const mlDsaProvider = new MlDsaProvider("ml-dsa-44");
   const mlDsaKeySet = mlDsaProvider.generateKeySet(
     `ml-dsa-v${env.CRYPTO_KEY_VERSION}`,
@@ -176,6 +206,7 @@ const app = createApp(
   {
     provider: env.CRYPTO_PROVIDER,
     algorithm: crypto.getAlgorithm(env.CRYPTO_PROVIDER),
+    mode: env.CRYPTO_MODE,
   },
 );
 

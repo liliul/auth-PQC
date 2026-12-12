@@ -6,6 +6,7 @@ import type {
 } from "./interfaces/crypto-provider";
 import { ClassicalHmacProvider } from "./providers/classical-hmac.provider";
 import { MlDsaProvider } from "./providers/ml-dsa.provider";
+import { HybridSigner } from "./hybrid/hybrid-signature";
 
 export type CryptoProviderName =
   | "classical"
@@ -19,6 +20,11 @@ export class UnsupportedCryptoProviderError extends Error {
     this.name = "UnsupportedCryptoProviderError";
   }
 }
+
+export type HybridCryptoMode =
+  | "classical-only"
+  | "pqc-only"
+  | "hybrid";
 
 export class CryptoService {
   private readonly providers = new Map<
@@ -48,6 +54,27 @@ export class CryptoService {
     }
 
     return provider.createSigner(keySet);
+  }
+
+  async createHybridSigner(
+    classicalKeySet: CryptoKeySet,
+    mlDsaKeySet: CryptoKeySet,
+  ): Promise<CryptoSigner> {
+    const classicalSigner = await this.createSigner(
+      "classical",
+      classicalKeySet,
+    );
+    const mlDsaSigner = await this.createSigner(
+      "ml-dsa",
+      mlDsaKeySet,
+    );
+    const hybridKeyId = `${classicalKeySet.keyId}+${mlDsaKeySet.keyId}`;
+
+    return new HybridSigner(
+      hybridKeyId,
+      classicalSigner,
+      mlDsaSigner,
+    );
   }
 
   getAlgorithm(providerName: CryptoProviderName): CryptoAlgorithmFamily {
