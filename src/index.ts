@@ -18,6 +18,7 @@ import { AuditRepository } from "./modules/audit/audit.repository";
 import { AuditService } from "./modules/audit/audit.service";
 import { AuthorizationRepository } from "./modules/authorization/authorization.repository";
 import { AuthorizationService } from "./modules/authorization/authorization.service";
+import { RolesRepository } from "./modules/roles/roles.repository";
 
 const env = getEnvironment();
 const database = createDatabaseClient(env.DATABASE_URL);
@@ -85,6 +86,25 @@ const adminRoutes = {
     sessions.list(limit, offset),
   revokeSession: (sessionId: string) => sessions.revokeById(sessionId),
 };
+const rolesRepository = new RolesRepository(database);
+const rolesRoutes = {
+  authenticateAccessToken: (token: string) =>
+    authentication.authenticateAccessToken(token),
+  requirePermission: (userId: string, permission: string) =>
+    authorization.requirePermission(userId, permission),
+  listRoles: (limit: number, offset: number) =>
+    rolesRepository.listRoles(limit, offset),
+  createRole: (name: string, description: string | null) =>
+    rolesRepository.createRole(name, description),
+  listPermissions: (limit: number, offset: number) =>
+    rolesRepository.listPermissions(limit, offset),
+  createPermission: (permissionKey: string, description: string | null) =>
+    rolesRepository.createPermission(permissionKey, description),
+  assignPermission: (roleId: string, permissionId: string) =>
+    rolesRepository.assignPermission(roleId, permissionId),
+  removePermission: (roleId: string, permissionId: string) =>
+    rolesRepository.removePermission(roleId, permissionId),
+};
 
 const app = createApp(
   async () => {
@@ -97,6 +117,7 @@ const app = createApp(
   auditRoutes,
   audit,
   adminRoutes,
+  rolesRoutes,
 );
 
 app.listen({

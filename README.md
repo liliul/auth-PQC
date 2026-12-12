@@ -22,6 +22,7 @@ Etapas implementadas:
 - Endpoints POST `/auth/login` e POST `/auth/logout`
 - Endpoint POST `/auth/refresh`
 - Endpoints administrativos GET/POST `/admin/users`, PATCH `/admin/users/:id`, GET `/admin/sessions` e DELETE `/admin/sessions/:id`
+- Endpoints administrativos GET/POST `/admin/roles`, GET/POST `/admin/permissions` e associacao/remocao de permissoes em `/admin/roles/:roleId/permissions/:permissionId`
 - Endpoints MFA POST `/auth/2fa/setup`, `/auth/2fa/enable`, `/auth/2fa/verify`, `/auth/2fa/disable` e `/auth/2fa/recovery`
 - Persistencia e criacao interna de usuarios
 - Verificacao de credenciais, contas ativas/bloqueadas e sinalizacao de MFA
