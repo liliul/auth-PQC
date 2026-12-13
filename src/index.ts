@@ -21,6 +21,8 @@ import { AuthorizationService } from "./modules/authorization/authorization.serv
 import { RolesRepository } from "./modules/roles/roles.repository";
 import { PasswordResetRepository } from "./modules/password/password-reset.repository";
 import { PasswordResetService } from "./modules/password/password-reset.service";
+import { CryptoKeyRecordRepository } from "./security/crypto/key-management/key-record.repository";
+import { KeyRegistrationService } from "./security/crypto/key-management/key-registration.service";
 import { CryptoService } from "./security/crypto/crypto.service";
 import { EnvironmentKeyStore } from "./security/crypto/key-management/key-store";
 import { MlDsaProvider } from "./security/crypto/providers/ml-dsa.provider";
@@ -119,6 +121,9 @@ const passwordReset = new PasswordResetService(
   passwords,
 );
 const crypto = new CryptoService();
+const cryptoKeyRecords = new KeyRegistrationService(
+  new CryptoKeyRecordRepository(database),
+);
 if (env.CRYPTO_MODE === "pqc-only") {
   throw new Error(
     "CRYPTO_MODE=pqc-only is not available: no interoperable PQC JOSE/JWT provider",
@@ -149,13 +154,20 @@ if (env.CRYPTO_MODE === "hybrid") {
     },
     mlDsaKeySet,
   );
-} else if (env.CRYPTO_PROVIDER === "ml-dsa") {
-  const mlDsaProvider = new MlDsaProvider("ml-dsa-44");
-  const mlDsaKeySet = mlDsaProvider.generateKeySet(
-    `ml-dsa-v${env.CRYPTO_KEY_VERSION}`,
-    env.CRYPTO_KEY_VERSION,
-  );
-  await crypto.createSigner("ml-dsa", mlDsaKeySet);
+  await cryptoKeyRecords.register({
+    keyId: classicalKey.keyId,
+    keyVersion: classicalKey.keyVersion,
+    provider: "classical",
+    mode: "hybrid",
+    publicKeyRef: null,
+  });
+  await cryptoKeyRecords.register({
+    keyId: `ml-dsa-v${env.CRYPTO_KEY_VERSION}`,
+    keyVersion: env.CRYPTO_KEY_VERSION,
+    provider: "ml-dsa",
+    mode: "hybrid",
+    publicKeyRef: `memory://ml-dsa/v${env.CRYPTO_KEY_VERSION}/public-key`,
+  });
 } else {
   const cryptoKeyStore = new EnvironmentKeyStore(
     getJwtConfiguration().secret,
@@ -166,6 +178,13 @@ if (env.CRYPTO_MODE === "hybrid") {
     keyVersion: cryptoKey.keyVersion,
     publicKey: null,
     privateKey: cryptoKey.privateKey,
+  });
+  await cryptoKeyRecords.register({
+    keyId: cryptoKey.keyId,
+    keyVersion: cryptoKey.keyVersion,
+    provider: "classical",
+    mode: "classical-only",
+    publicKeyRef: null,
   });
 }
 const passwordRoutes = {

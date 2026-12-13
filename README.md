@@ -39,6 +39,7 @@ Etapas implementadas:
 - Base de Crypto Agility com provedor classico explicito e provedores PQC explicitamente nao suportados
 - Provedor experimental ML-DSA-44 real no runtime; nao integrado ao formato JOSE/JWT
 - Estrategia hybrid exige tanto HMAC-SHA256 quanto ML-DSA-44; pqc-only bloqueado ate haver JOSE/JWT interoperavel
+- Metadados de versoes de chaves persistidos em cryptographic_keys; material privado nao entra no banco
 
 As rotas `/auth/login`, `/auth/refresh` e `/auth/logout` estao implementadas. O limitador usa o IP do socket, ignora `X-Forwarded-For` e e local ao processo. Configure a rede/proxy para preservar o IP real e use armazenamento compartilhado antes de executar varias instancias. O JWT usa assinatura classica HS256 e nao e pos-quantico. Antes de executar em producao, configure `JWT_SECRET` com pelo menos 32 bytes aleatorios (por exemplo, `openssl rand -hex 32`). Login com MFA ativado retorna `401` informando que o segundo fator e necessario. Refresh token reuse revoga a sessao e a familia inteira. Enforcement completo de MFA, RBAC nas rotas, auditoria e criptografia PQC ficam para etapas posteriores. A criacao de usuarios nao esta exposta por endpoint; isso aguarda autorizacao administrativa.
 
