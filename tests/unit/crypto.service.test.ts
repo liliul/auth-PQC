@@ -6,8 +6,40 @@ import {
 import { EnvironmentKeyStore } from "../../src/security/crypto/key-management/key-store";
 import { MlDsaProvider } from "../../src/security/crypto/providers/ml-dsa.provider";
 import { HybridSignatureEnvelopeError } from "../../src/security/crypto/hybrid/hybrid-signature";
+import {
+  MlKemProvider,
+  MlKemUnavailableError,
+} from "../../src/security/crypto/providers/ml-kem.provider";
 
 describe("Crypto Agility", () => {
+  test("ML-KEM key generation is detectable but encapsulation fails explicitly", () => {
+    const provider = new MlKemProvider("ml-kem-768");
+    const keySet = provider.generateKeySet("ml-kem-v1", 1);
+
+    expect(keySet.publicKey?.length).toBeGreaterThan(0);
+    expect(keySet.privateKey?.length).toBeGreaterThan(0);
+  });
+
+  test("ML-KEM encapsulation and decapsulation are never simulated", async () => {
+    const provider = new MlKemProvider("ml-kem-768");
+    const publicKey = new Uint8Array([1, 2, 3]);
+    const privateKey = new Uint8Array([4, 5, 6]);
+
+    await expect(provider.encapsulate(publicKey)).rejects.toBeInstanceOf(
+      MlKemUnavailableError,
+    );
+    await expect(
+      provider.decapsulate(privateKey, new Uint8Array([7, 8, 9])),
+    ).rejects.toBeInstanceOf(MlKemUnavailableError);
+  });
+
+  test("ML-KEM availability probe rejects instead of fabricating a shared secret", async () => {
+    const crypto = new (CryptoService)();
+
+    await expect(
+      crypto.verifyMlKemAvailability("ml-kem-768"),
+    ).rejects.toBeInstanceOf(MlKemUnavailableError);
+  });
   test("requires both classical and ML-DSA signatures in hybrid mode", async () => {
     const crypto = new CryptoService();
     const mlDsaProvider = new MlDsaProvider("ml-dsa-44");

@@ -7,6 +7,8 @@ import type {
 import { ClassicalHmacProvider } from "./providers/classical-hmac.provider";
 import { MlDsaProvider } from "./providers/ml-dsa.provider";
 import { HybridSigner } from "./hybrid/hybrid-signature";
+import { MlKemProvider } from "./providers/ml-kem.provider";
+import type { MlKemVariant } from "./interfaces/crypto-provider";
 
 export type CryptoProviderName =
   | "classical"
@@ -31,6 +33,7 @@ export class CryptoService {
     CryptoProviderName,
     CryptoProvider
   >();
+  private mlKemProvider: MlKemProvider | null = null;
 
   constructor(
     classicalProvider = new ClassicalHmacProvider(),
@@ -85,5 +88,26 @@ export class CryptoService {
       return "ml-dsa";
     }
     throw new UnsupportedCryptoProviderError(providerName);
+  }
+
+  configureMlKem(variant: MlKemVariant = "ml-kem-768"): MlKemProvider {
+    this.mlKemProvider = new MlKemProvider(variant);
+    return this.mlKemProvider;
+  }
+
+  getMlKemProvider(): MlKemProvider | null {
+    return this.mlKemProvider;
+  }
+
+  async verifyMlKemAvailability(
+    variant: "ml-kem-768" | "ml-kem-1024" = "ml-kem-768",
+  ): Promise<never> {
+    const provider = this.configureMlKem(variant);
+    const keySet = provider.generateKeySet(`ml-kem-v1`, 1);
+    if (!keySet.publicKey || !keySet.privateKey) {
+      throw new Error("ML-KEM key generation returned incomplete key material");
+    }
+    await provider.encapsulate(keySet.publicKey);
+    throw new Error("Unreachable");
   }
 }

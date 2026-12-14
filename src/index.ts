@@ -226,6 +226,7 @@ const app = createApp(
     provider: env.CRYPTO_PROVIDER,
     algorithm: crypto.getAlgorithm(env.CRYPTO_PROVIDER),
     mode: env.CRYPTO_MODE,
+    mlKem: "unavailable",
   },
 );
 

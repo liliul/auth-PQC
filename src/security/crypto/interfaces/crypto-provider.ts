@@ -28,3 +28,25 @@ export interface CryptoProvider {
 
   createSigner(keySet: CryptoKeySet): Promise<CryptoSigner>;
 }
+
+export type MlKemVariant = "ml-kem-768" | "ml-kem-1024";
+
+export type EncapsulationResult = {
+  ciphertext: Uint8Array;
+  sharedSecret: Uint8Array;
+};
+
+export interface CryptoKemProvider {
+  readonly name: string;
+  readonly variant: MlKemVariant;
+
+  generateKeySet(
+    keyId: string,
+    keyVersion: number,
+  ): CryptoKeySet;
+  encapsulate(publicKey: Uint8Array): Promise<EncapsulationResult>;
+  decapsulate(
+    privateKey: Uint8Array,
+    ciphertext: Uint8Array,
+  ): Promise<Uint8Array>;
+}

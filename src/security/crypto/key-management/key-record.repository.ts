@@ -1,5 +1,4 @@
 import type { Sql } from "postgres";
-import type { KeyRegistrationInput } from "./key-registration.service";
 
 export type CryptoKeyRecord = {
   id: string;

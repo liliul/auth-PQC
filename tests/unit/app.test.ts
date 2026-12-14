@@ -26,7 +26,12 @@ describe("API initialization", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ status: "ok" });
+    expect(await response.json()).toMatchObject({
+      status: "ok",
+      crypto: {
+        mlKem: "unavailable",
+      },
+    });
   });
 
   test("reports database readiness", async () => {
