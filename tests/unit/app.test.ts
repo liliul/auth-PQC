@@ -30,6 +30,7 @@ describe("API initialization", () => {
       status: "ok",
       crypto: {
         mlKem: "unavailable",
+        slhDsa: "unavailable",
       },
     });
   });

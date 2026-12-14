@@ -9,6 +9,7 @@ import { MlDsaProvider } from "./providers/ml-dsa.provider";
 import { HybridSigner } from "./hybrid/hybrid-signature";
 import { MlKemProvider } from "./providers/ml-kem.provider";
 import type { MlKemVariant } from "./interfaces/crypto-provider";
+import { SlhDsaProvider } from "./providers/slh-dsa.provider";
 
 export type CryptoProviderName =
   | "classical"
@@ -34,6 +35,7 @@ export class CryptoService {
     CryptoProvider
   >();
   private mlKemProvider: MlKemProvider | null = null;
+  private readonly slhDsaProvider = new SlhDsaProvider();
 
   constructor(
     classicalProvider = new ClassicalHmacProvider(),
@@ -97,6 +99,10 @@ export class CryptoService {
 
   getMlKemProvider(): MlKemProvider | null {
     return this.mlKemProvider;
+  }
+
+  getSlhDsaProvider(): SlhDsaProvider {
+    return this.slhDsaProvider;
   }
 
   async verifyMlKemAvailability(

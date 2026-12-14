@@ -10,8 +10,27 @@ import {
   MlKemProvider,
   MlKemUnavailableError,
 } from "../../src/security/crypto/providers/ml-kem.provider";
+import {
+  SlhDsaProvider,
+  SlhDsaUnavailableError,
+} from "../../src/security/crypto/providers/slh-dsa.provider";
 
 describe("Crypto Agility", () => {
+  test("SLH-DSA fails explicitly instead of fabricating support", async () => {
+    const provider = new SlhDsaProvider("slh-dsa-sha2-128f");
+
+    expect(() =>
+      provider.generateKeySet("slh-dsa-v1", 1),
+    ).toThrow(SlhDsaUnavailableError);
+    await expect(
+      provider.createSigner({
+        keyId: "slh-dsa-v1",
+        keyVersion: 1,
+        publicKey: null,
+        privateKey: null,
+      }),
+    ).rejects.toBeInstanceOf(SlhDsaUnavailableError);
+  });
   test("ML-KEM key generation is detectable but encapsulation fails explicitly", () => {
     const provider = new MlKemProvider("ml-kem-768");
     const keySet = provider.generateKeySet("ml-kem-v1", 1);

@@ -50,3 +50,17 @@ export interface CryptoKemProvider {
     ciphertext: Uint8Array,
   ): Promise<Uint8Array>;
 }
+
+export type SlhDsaVariant =
+  | "slh-dsa-sha2-128f"
+  | "slh-dsa-sha2-128s"
+  | "slh-dsa-sha2-192f"
+  | "slh-dsa-sha2-192s"
+  | "slh-dsa-sha2-256f"
+  | "slh-dsa-sha2-256s"
+  | "slh-dsa-shake-128f"
+  | "slh-dsa-shake-128s"
+  | "slh-dsa-shake-192f"
+  | "slh-dsa-shake-192s"
+  | "slh-dsa-shake-256f"
+  | "slh-dsa-shake-256s";

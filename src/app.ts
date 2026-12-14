@@ -37,6 +37,7 @@ export function createApp(
     algorithm: string;
     mode: "classical-only" | "pqc-only" | "hybrid";
     mlKem: "unavailable";
+    slhDsa: "unavailable";
   },
 ) {
   const app = new Elysia()
@@ -80,6 +81,7 @@ export function createApp(
         algorithm: "classical-hmac",
         mode: "classical-only",
         mlKem: "unavailable",
+        slhDsa: "unavailable",
       },
     }))
     .get("/health/ready", async ({ set }) => {
