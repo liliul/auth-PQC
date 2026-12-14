@@ -40,6 +40,7 @@ Etapas implementadas:
 - Provedor experimental ML-DSA-44 real no runtime; nao integrado ao formato JOSE/JWT
 - Estrategia hybrid exige tanto HMAC-SHA256 quanto ML-DSA-44; pqc-only bloqueado ate haver JOSE/JWT interoperavel
 - Metadados de versoes de chaves persistidos em cryptographic_keys; material privado nao entra no banco
+- Plano persistente de migracao crypto: classical-only -> hybrid -> pqc-only
 - ML-KEM detectado no runtime, mas encapsulacao/decapsulacao bloqueadas explicitamente ate o runtime expor os metodos interoperaveis
 - SLH-DSA marcado como indisponivel ate existir suporte verificavel no runtime ou por um provider auditado
 
