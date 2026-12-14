@@ -7,6 +7,7 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "db:migrate": "bun src/database/migrate-cli.ts",
+    "db:seed-super-admin": "bun src/database/seed-super-admin-cli.ts",
     "test": "bun test",
     "typecheck": "bun check"
   },

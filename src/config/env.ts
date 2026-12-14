@@ -12,6 +12,8 @@ type Environment = {
   CRYPTO_PROVIDER: "classical" | "ml-dsa";
   CRYPTO_KEY_VERSION: number;
   CRYPTO_MODE: "classical-only" | "pqc-only" | "hybrid";
+  BOOTSTRAP_SUPER_ADMIN_EMAIL: string | null;
+  BOOTSTRAP_SUPER_ADMIN_PASSWORD: string | null;
 };
 
 function readPort(): number {
@@ -89,6 +91,13 @@ function readCryptoMode(): "classical-only" | "pqc-only" | "hybrid" {
   );
 }
 
+function readBootstrapValue(
+  name: "BOOTSTRAP_SUPER_ADMIN_EMAIL" | "BOOTSTRAP_SUPER_ADMIN_PASSWORD",
+): string | null {
+  const value = Bun.env[name]?.trim();
+  return value ? value : null;
+}
+
 function readDurationSeconds(name: string, defaultValue: string): number {
   const match = /^([1-9]\d*)(s|m|h|d)$/.exec(
     Bun.env[name] ?? defaultValue,
@@ -163,5 +172,11 @@ export function getEnvironment(): Environment {
     CRYPTO_PROVIDER: cryptoProvider,
     CRYPTO_KEY_VERSION: readCryptoKeyVersion(),
     CRYPTO_MODE: cryptoMode,
+    BOOTSTRAP_SUPER_ADMIN_EMAIL: readBootstrapValue(
+      "BOOTSTRAP_SUPER_ADMIN_EMAIL",
+    ),
+    BOOTSTRAP_SUPER_ADMIN_PASSWORD: readBootstrapValue(
+      "BOOTSTRAP_SUPER_ADMIN_PASSWORD",
+    ),
   };
 }

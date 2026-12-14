@@ -53,6 +53,9 @@ bun install
 cp .env.example .env
 docker compose up -d postgres
 bun run db:migrate
+BOOTSTRAP_SUPER_ADMIN_EMAIL=admin@example.com \
+BOOTSTRAP_SUPER_ADMIN_PASSWORD='a-strong-bootstrap-password' \
+bun run db:seed-super-admin
 bun run dev
 ```
 
@@ -70,6 +73,7 @@ Endpoints:
 bun run dev
 bun run start
 bun run db:migrate
+bun run db:seed-super-admin
 bun run test
 bun run typecheck
 ```
