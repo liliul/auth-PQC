@@ -20,6 +20,7 @@ export interface AdminRoutes {
   revokeSession(sessionId: string): Promise<boolean>;
   assignRole(userId: string, roleId: string): Promise<boolean>;
   removeRole(userId: string, roleId: string): Promise<boolean>;
+  revokeAllSessions?(userId: string): Promise<number>;
 }
 
 function readBearerToken(
@@ -215,6 +216,39 @@ export function createAdminRoutes(
       },
       {
         params: t.Object({ id: t.String({ format: "uuid" }) }),
+      },
+    )
+    .delete(
+      "/admin/sessions",
+      async ({ headers, body, set, request, server }) => {
+        const context = getAuditRequestContext(request, server);
+        const identity = await authorize(headers, set, "sessions:revoke");
+        if (!identity) return { error: "Not authorized" };
+
+        const revokedCount = admin.revokeAllSessions
+          ? await admin.revokeAllSessions(body.userId)
+          : 0;
+        await recordAuditSafely(audit, {
+          eventType: "admin.sessions.revoke_all",
+          actorUserId: identity.userId,
+          sessionId: identity.sessionId,
+          outcome: "success",
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+          details: {
+            targetUserId: body.userId,
+            revokedSessionCount: revokedCount,
+          },
+        });
+        return {
+          revoked: true,
+          revokedSessionCount: revokedCount,
+        };
+      },
+      {
+        body: t.Object({
+          userId: t.String({ format: "uuid" }),
+        }),
       },
     )
     .put(

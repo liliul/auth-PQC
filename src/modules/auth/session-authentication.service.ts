@@ -14,6 +14,7 @@ export interface SessionStore {
   isActive(sessionId: string, userId: string): Promise<boolean>;
   findUserId?(sessionId: string): Promise<string | null>;
   revoke(sessionId: string, userId: string): Promise<boolean>;
+  revokeAllForUser?(userId: string): Promise<number>;
 }
 
 export interface MfaAuthenticator {
@@ -232,5 +233,12 @@ export class SessionAuthenticationService {
     userId: string,
   ): Promise<boolean> {
     return this.sessions.revoke(sessionId, userId);
+  }
+
+  revokeAllSessions(userId: string): Promise<number> {
+    if (!this.sessions.revokeAllForUser) {
+      return Promise.resolve(0);
+    }
+    return this.sessions.revokeAllForUser(userId);
   }
 }

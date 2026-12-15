@@ -15,6 +15,7 @@ export interface AuthenticationRoutes {
   authenticateAccessToken(token: string): Promise<{ sessionId: string; userId: string }>;
   revokeCurrentSession(sessionId: string, userId: string): Promise<boolean>;
   verifyMfa?(challengeId: string, code: string, useRecoveryCode: boolean): Promise<LoginSessionResult>;
+  revokeAllSessions?(userId: string): Promise<number>;
 }
 
 function readBearerToken(headers: Record<string, string | undefined>): string | null {
@@ -148,6 +149,41 @@ export function createAuthRoutes(
       } catch {
         await recordAuditSafely(audit, {
           eventType: "auth.logout.failure",
+          outcome: "failure",
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+          details: { reason: "invalid_or_inactive_session" },
+        });
+        set.status = 401;
+        return { error: "Invalid or inactive session" };
+      }
+    })
+    .post("/auth/logout-all", async ({ headers, set, request, server }) => {
+      const context = getAuditRequestContext(request, server);
+      const token = readBearerToken(headers);
+      if (!token) {
+        set.status = 401;
+        return { error: "Bearer access token required" };
+      }
+
+      try {
+        const identity = await authentication.authenticateAccessToken(token);
+        const revokedCount = authentication.revokeAllSessions
+          ? await authentication.revokeAllSessions(identity.userId)
+          : 0;
+        await recordAuditSafely(audit, {
+          eventType: "auth.logout_all.success",
+          actorUserId: identity.userId,
+          sessionId: identity.sessionId,
+          outcome: "success",
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+          details: { revokedSessionCount: revokedCount },
+        });
+        return { status: "logged_out_all", revokedSessionCount: revokedCount };
+      } catch {
+        await recordAuditSafely(audit, {
+          eventType: "auth.logout_all.failure",
           outcome: "failure",
           ipAddress: context.ipAddress,
           userAgent: context.userAgent,

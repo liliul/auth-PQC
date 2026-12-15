@@ -21,6 +21,8 @@ Etapas implementadas:
 - Middleware Bearer com autenticacao de sessao e autorizacao por permissao
 - Endpoints POST `/auth/login` e POST `/auth/logout`
 - Endpoint POST `/auth/refresh`
+- Endpoint POST `/auth/logout-all`
+- Endpoint administrativo DELETE `/admin/sessions` revoga todas as sessoes de um usuario
 - Endpoints de senha POST `/auth/change-password`, `/auth/forgot-password` e `/auth/reset-password`
 - Endpoints administrativos GET/POST `/admin/users`, PATCH `/admin/users/:id`, GET `/admin/sessions` e DELETE `/admin/sessions/:id`
 - Endpoints administrativos PUT/DELETE `/admin/users/:id/roles/:roleId`

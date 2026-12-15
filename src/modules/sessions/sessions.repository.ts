@@ -121,4 +121,35 @@ export class SessionsRepository {
       return revokedSessions.length === 1;
     });
   }
+
+  async revokeAllForUser(userId: string): Promise<number> {
+    return this.database.begin(async (transaction) => {
+      const activeSessions = await transaction`
+        SELECT id
+        FROM sessions
+        WHERE user_id = ${userId}::uuid
+          AND revoked_at IS NULL
+      `;
+
+      if (activeSessions.length === 0) {
+        return 0;
+      }
+
+      const sessionIds = activeSessions.map((session) => session.id);
+      await transaction`
+        UPDATE refresh_tokens
+        SET revoked_at = COALESCE(revoked_at, now())
+        WHERE session_id = ANY(${sessionIds}::uuid[])
+      `;
+      const revokedSessions = await transaction`
+        UPDATE sessions
+        SET revoked_at = now()
+        WHERE user_id = ${userId}::uuid
+          AND revoked_at IS NULL
+        RETURNING id
+      `;
+
+      return revokedSessions.length;
+    });
+  }
 }

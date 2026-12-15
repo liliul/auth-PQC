@@ -96,6 +96,8 @@ const adminRoutes = {
     users.assignRole(userId, roleId),
   removeRole: (userId: string, roleId: string) =>
     users.removeRole(userId, roleId),
+  revokeAllSessions: (userId: string) =>
+    sessions.revokeAllForUser(userId),
 };
 const rolesRepository = new RolesRepository(database);
 const rolesRoutes = {
